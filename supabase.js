@@ -806,22 +806,60 @@ async function sbSalvarNota(nomeAluno, nomeTurma, periodo, habIdx, valor) {
     } catch(e) { console.error("[sbSalvarNota]", e.message); return false; }
 }
 
-async function sbDeletarLancamentosPeriodo(nomeTurma, periodo) {
+async function sbDeletarLancamentosPeriodo(nomeAluno, nomeTurma, periodo) {
     if (!window.sbClient) return false;
     try {
         var turmaId = await sbResolverTurmaId(nomeTurma);
-        if (!turmaId) return false;
-        var anoId = alGetAnoSelecionadoId();
-        /* Busca matriculas da turma+ano */
-        var q = window.sbClient.from("matriculas")
-            .select("id").eq("turma_id", turmaId);
-        if (anoId) q = q.eq("ano_letivo_id", anoId);
-        var rm = await q;
-        if (rm.data && rm.data.length > 0) {
-            var ids = rm.data.map(function(m) { return m.id; });
-            await window.sbClient.from("lancamentos").delete()
-                .in("matricula_id", ids).eq("periodo", periodo);
+        if (!turmaId) {
+            console.warn("[sbDeletarLancamentosPeriodo] Turma não encontrada:", nomeTurma);
+            return false;
         }
+        var anoId = alGetAnoSelecionadoId();
+
+        /* Busca o aluno pelo nome */
+        var ra = await window.sbClient.from("alunos")
+            .select("id").eq("nome", nomeAluno).maybeSingle();
+        if (!ra.data) {
+            console.warn("[sbDeletarLancamentosPeriodo] Aluno não encontrado:", nomeAluno);
+            return false;
+        }
+        var alunoId = ra.data.id;
+
+        /* Busca a matrícula específica deste aluno na turma+ano */
+        var qm = window.sbClient.from("matriculas")
+            .select("id").eq("aluno_id", alunoId).eq("turma_id", turmaId);
+        if (anoId) qm = qm.eq("ano_letivo_id", anoId);
+        var matRow = await qm.maybeSingle();
+        if (!matRow.data) {
+            console.warn("[sbDeletarLancamentosPeriodo] Matrícula não encontrada:", nomeAluno, nomeTurma);
+            return false;
+        }
+        var matriculaId = matRow.data.id;
+
+        /* Deleta APENAS os lançamentos deste aluno neste período */
+        await window.sbClient.from("lancamentos")
+            .delete()
+            .eq("matricula_id", matriculaId)
+            .eq("periodo", periodo);
+
+        /* Verifica se ainda há lançamentos nesta matrícula */
+        var lancsRest = await window.sbClient.from("lancamentos")
+            .select("id", { count: "exact", head: true })
+            .eq("matricula_id", matriculaId);
+
+        /* Se não há mais lançamentos, remove matrícula e aluno se sem outras matrículas */
+        if (!lancsRest.count || lancsRest.count === 0) {
+            await window.sbClient.from("matriculas").delete().eq("id", matriculaId);
+            var mRest = await window.sbClient.from("matriculas")
+                .select("id").eq("aluno_id", alunoId);
+            if (!mRest.data || mRest.data.length === 0) {
+                await window.sbClient.from("alunos").delete().eq("id", alunoId);
+            }
+        }
+
+        /* Limpa cache */
+        delete _cacheAlunos[turmaId + "|" + nomeAluno];
+        delete _cacheAlunos["mat|" + turmaId + "|" + (anoId || "") + "|" + nomeAluno];
         return true;
     } catch(e) { console.error("[sbDeletarLancamentosPeriodo]", e.message); return false; }
 }

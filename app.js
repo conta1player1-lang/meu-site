@@ -734,13 +734,15 @@ function abrirModalDel(nome) {
     document.getElementById("modal").style.display = "flex";
     document.getElementById("btn-modal-cancel").style.display = "inline-block";
     document.getElementById("btn-modal-confirm").onclick = async function() {
-        var turma = normalizarTurma(getTurmaAtual());
-        var nomeN = normalizarAluno(nome);
+        var turma   = normalizarTurma(getTurmaAtual());
+        var nomeN   = normalizarAluno(nome);
+        var periodo = normalizarPeriodo(getPeriodo());
+        /* Remove da lista do período atual */
         salvarAlunos(getAlunos().filter(function(x){ return normalizarAluno(x) !== nomeN; }));
-        periodosArr.forEach(function(p) {
-            for (var i = 0; i < 7; i++) localStorage.removeItem(chaveNota(turma, p.v, nomeN, i));
-        });
-        if (window.sbOnline) await sbDeletarAluno(nomeN, turma);
+        /* Apaga notas do período atual no localStorage */
+        for (var i = 0; i < 7; i++) localStorage.removeItem(chaveNota(turma, periodo, nomeN, i));
+        /* No banco: apaga só lançamentos do período atual (preserva outros períodos) */
+        if (window.sbOnline) await sbDeletarLancamentosPeriodo(nomeN, getTurmaAtual(), periodo);
         carregar();
         fecharModal();
     };
@@ -825,7 +827,11 @@ function removerTodosAlunosPeriodo() {
             nome = normalizarAluno(nome);
             for (var i = 0; i < 7; i++) localStorage.removeItem(chaveNota(turma, periodo, nome, i));
         });
-        if (window.sbOnline) await sbDeletarLancamentosPeriodo(turma, periodo);
+        if (window.sbOnline) {
+            for (var ai = 0; ai < alunos.length; ai++) {
+                await sbDeletarLancamentosPeriodo(normalizarAluno(alunos[ai]), getTurmaAtual(), periodo);
+            }
+        }
         carregar();
         mostrarModalAviso("Concluido","Todos os alunos removidos do periodo.");
     });
