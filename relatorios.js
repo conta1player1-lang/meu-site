@@ -102,44 +102,56 @@ function abrirRelatorioModal() {
     setTimeout(function() { gerarGraficosNovos(contNiveis); }, 200);
 }
 
-/* ── Evolução da média: a linha "segue" ao trocar o período ──────────
-   Ponto novo parte do ponto anterior e vai para o valor (sobe ou desce).
-   Pontos que já existiam não se mexem. Ajuste a velocidade aqui. */
-var EVO_DUR = 1400;   /* ms que cada ponto leva para chegar ao valor */
-var EVO_PASSO = 600;  /* ms entre um ponto e o seguinte (desenho inicial) */
+/* ── Evolução da média: a linha "viaja" de um ponto até o próximo ─────
+   O ponto novo SAI do ponto anterior (x e y) e vai em linha reta até o seu
+   valor, para cima ou para baixo. Um ponto de cada vez. Ajuste aqui. */
+var EVO_DUR     = 1400; /* ms por trecho ao trocar de período */
+var EVO_DUR_INI = 700;  /* ms por trecho no desenho inicial (ao abrir a aba/turma) */
+var EVO_PAUSA   = 150;  /* ms de respiro entre um trecho e o seguinte */
 
-function _evoPrevY(ctx) {
-    var ch = ctx.chart;
-    if (ctx.type !== "data" || ctx.mode !== "default" || ch._fxParado) return undefined;
-    if (ch._fxDesde !== undefined && ctx.index < ch._fxDesde) return undefined; /* já existia */
-    if (ctx.index === 0) return ch.scales.y.getPixelForValue(0);
-    return ch.getDatasetMeta(ctx.datasetIndex).data[ctx.index - 1].getProps(["y"], true).y;
+function _evoDe(prop) { /* ponto novo parte da posição FINAL do ponto anterior */
+    return function(ctx) {
+        var ch = ctx.chart;
+        if (ctx.type !== "data" || ctx.mode !== "default" || ch._fxParado) return undefined;
+        if (ch._fxDesde !== undefined && ctx.index < ch._fxDesde) return undefined; /* já existia */
+        if (ctx.index === 0) return prop === "y" ? ch.scales.y.getPixelForValue(0) : undefined;
+        return ch.getDatasetMeta(ctx.datasetIndex).data[ctx.index - 1].getProps([prop], true)[prop];
+    };
 }
-function _evoAtraso(ctx) {
+function _evoPara(prop) { /* ao recuar, os pontos que saem voltam até o último que fica */
+    return function(ctx) {
+        var ch = ctx.chart;
+        if (ch._fxColapsa === undefined || ctx.type !== "data" || ctx.mode !== "default" || ctx.index < ch._fxColapsa) return undefined;
+        return ch.getDatasetMeta(ctx.datasetIndex).data[ch._fxColapsa - 1].getProps([prop], true)[prop];
+    };
+}
+function _evoAtraso(ctx) { /* só o 1º desenho espera a camada de carregamento sumir */
     var ch = ctx.chart;
-    if (ctx.type !== "data" || ctx.mode !== "default" || ch._fxParado) return 0;
-    if (ch._fxDesde !== undefined) return ctx.index < ch._fxDesde ? 0 : (ctx.index - ch._fxDesde) * EVO_PASSO;
-    return 160 + ctx.index * EVO_PASSO;
+    return (ctx.type === "data" && ctx.mode === "default" && !ch._fxParado && ch._fxDesde === undefined) ? 160 : 0;
+}
+function _evoRevelar(ch, dados, total, k, dur) { /* mostra o ponto k saindo do k-1 e encadeia o próximo */
+    if (!ch.canvas || k >= total) return;
+    ch._fxDesde = k; ch._fxParado = false; ch._nVis = k + 1;
+    ch.options.animation.duration = dur;
+    ch.data.datasets[0].data = dados.map(function(v, i) { return i <= k ? v : null; });
+    ch._fxProx = (k + 1 < total) ? function() { _evoRevelar(ch, dados, total, k + 1, dur); } : null;
+    ch.update();
 }
 function _atualizarLinhaEvolucao(ch, labels, dados, nVis) {
-    var ds = ch.data.datasets[0], antes = ch._nVis;
+    var antes = ch._nVis;
     clearTimeout(ch._fxT);
-    ch._nVis = nVis;
-    ch._fxColapsa = undefined;
-    if (nVis > antes) { /* avança: os pontos novos saem do ponto anterior */
-        ch._fxDesde = antes; ch._fxParado = false;
-        ch.data.labels = labels; ds.data = dados;
-        ch.update();
-    } else { /* recua: o último ponto volta ao anterior e depois some */
-        var base = dados[nVis - 1], colapso = ds.data.slice();
-        for (var i = nVis; i < antes; i++) colapso[i] = base;
-        ch._fxParado = true; ch._fxColapsa = nVis;
-        ds.data = colapso;
+    ch._fxProx = null; ch._fxColapsa = undefined;
+    if (nVis > antes) { /* avança: cada ponto novo sai do anterior, um de cada vez */
+        ch.data.labels = labels;
+        _evoRevelar(ch, dados, nVis, antes, EVO_DUR);
+    } else { /* recua: os pontos que saem voltam pela linha até o último que fica */
+        ch._nVis = nVis; ch._fxParado = true; ch._fxColapsa = nVis;
+        ch.options.animation.duration = EVO_DUR;
         ch.update();
         ch._fxT = setTimeout(function() {
             if (!ch.canvas) return; /* gráfico já destruído */
             ch._fxColapsa = undefined;
-            ch.data.labels = labels; ds.data = dados;
+            ch.data.labels = labels; ch.data.datasets[0].data = dados;
             ch.update("none");
         }, EVO_DUR + 100);
     }
@@ -185,7 +197,7 @@ function gerarGraficosNovos(contNiveis) {
             data: {
                 labels: labelsEvol,
                 datasets: [{
-                    data: dadosEvol,
+                    data: dadosEvol.map(function(v, i) { return i === 0 ? v : null; }), /* 1º ponto; os demais saem dele, um a um */
                     borderColor: "#3b82f6",
                     backgroundColor: "rgba(59,130,246,0.08)",
                     borderWidth: 2.5,
@@ -198,9 +210,17 @@ function gerarGraficosNovos(contNiveis) {
             options: {
                 responsive: true, maintainAspectRatio: false,
                 animation: {
-                    duration: EVO_DUR, easing: "easeInOutCubic",
-                    onComplete: function(a) { a.chart._fxParado = true; },
-                    y: { from: _evoPrevY, delay: _evoAtraso }
+                    duration: EVO_DUR_INI, easing: "easeInOutCubic",
+                    onComplete: function(a) {
+                        var c = a.chart;
+                        if (c._fxParado) return; /* já tratado */
+                        c._fxParado = true;
+                        c.update("none"); /* refaz os rótulos: o número do ponto que chegou aparece */
+                        var f = c._fxProx; c._fxProx = null;
+                        if (f) setTimeout(f, EVO_PAUSA);
+                    },
+                    x: { from: _evoDe("x"), to: _evoPara("x"), delay: _evoAtraso },
+                    y: { from: _evoDe("y"), to: _evoPara("y"), delay: _evoAtraso }
                 },
                 scales: {
                     y: { beginAtZero: true, max: 14, ticks: { stepSize: 2, font: { size: 9 } } },
@@ -208,12 +228,19 @@ function gerarGraficosNovos(contNiveis) {
                 },
                 plugins: {
                     legend: { display: false },
-                    datalabels: { anchor: "end", align: "top", formatter: function(v, c) { return (c.chart._fxColapsa !== undefined && c.dataIndex >= c.chart._fxColapsa) ? null : v; }, font: { weight: "bold", size: 12 }, color: "#1e293b", offset: 2 }
+                    datalabels: { anchor: "end", align: "top", formatter: function(v, c) {
+                        var ch = c.chart;
+                        if (ch._fxColapsa !== undefined && c.dataIndex >= ch._fxColapsa) return null; /* recuando */
+                        if (!ch._fxParado && c.dataIndex === (ch._fxDesde !== undefined ? ch._fxDesde : 0)) return null; /* ponto em viagem: o número aparece quando chega */
+                        return v;
+                    }, font: { weight: "bold", size: 12 }, color: "#1e293b", offset: 2 }
                 }
             }
         });
-        relLineNew._chaveEvol = chaveEvol;
-        relLineNew._nVis = nVis;
+        var grafEvol = relLineNew;
+        grafEvol._chaveEvol = chaveEvol;
+        grafEvol._nVis = Math.min(1, nVis);
+        grafEvol._fxProx = nVis > 1 ? function() { _evoRevelar(grafEvol, dadosEvol, nVis, 1, EVO_DUR_INI); } : null;
     }
 
     var total = Object.values(contNiveis).reduce(function(a, b) { return a + b; }, 0);
