@@ -61,6 +61,8 @@
     });
 
     /* ── Recomendações: alunos sobem/descem e brilho em quem chegou a fluente ── */
+    var T_MOVER = 1100, T_CONTAR = 1100; /* ms — ajuste aqui para deixar mais lento ou mais rápido */
+    function suaveIO(p) { return p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; }
     var corpoRel = document.getElementById("rel-tabela-body");
     var snap = null, gatilho = null;
 
@@ -92,8 +94,8 @@
         var orig = el.textContent, ini = performance.now(), ult = null;
         (function passo(agora) {
             if (ult !== null && el.textContent !== ult) return; /* alguém alterou: não interfere */
-            var p = Math.min(1, (agora - ini) / 650);
-            ult = p < 1 ? String(Math.round(de + (para - de) * suave(p))) : orig;
+            var p = Math.min(1, (agora - ini) / T_CONTAR);
+            ult = p < 1 ? String(Math.round(de + (para - de) * suaveIO(p))) : orig;
             el.textContent = ult;
             if (p < 1) requestAnimationFrame(passo);
         })(ini);
@@ -117,12 +119,12 @@
                 var d = a.top - n.top;
                 if (Math.abs(d) > 1) {
                     n.tr.animate([{ transform: "translateY(" + d + "px)" }, { transform: "none" }],
-                                 { duration: 650, easing: "cubic-bezier(.22,1,.36,1)" });
+                                 { duration: T_MOVER, easing: "cubic-bezier(.45,.05,.25,1)" });
                 }
                 if (isFinite(a.score) && isFinite(n.score) && a.score !== n.score && n.tr.cells[1]) tweenNum(n.tr.cells[1], a.score, n.score);
                 if (avancou && n.flu && !a.flu) { /* CHEGOU a fluente neste período */
                     var b = n.tr.querySelector(".badge-nivel");
-                    if (b) { b.classList.add("fx-fluente"); setTimeout(function () { b.classList.remove("fx-fluente"); }, 1600); }
+                    if (b) { b.classList.add("fx-fluente"); setTimeout(function () { b.classList.remove("fx-fluente"); }, 3000); }
                 }
             });
         }).observe(corpoRel, { childList: true });
