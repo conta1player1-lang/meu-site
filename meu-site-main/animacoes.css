@@ -230,3 +230,16 @@ select:focus-visible,
     .content-body.active, .modal-overlay, .ca-modal-overlay, #modal-frequencia.freq-aberto,
     .modal-content, .modal-atv-card, .modal-atv-form-card, .fx-entra * { animation: none !important; }
 }
+
+/* ════════════════════════════════════════════════════════════════
+   ETAPA 2 — A10: pulso na célula ao registrar uma nota.
+   Significa "registrado neste aparelho". NÃO indica sincronização
+   com o servidor (isso continua sendo papel do toast).
+════════════════════════════════════════════════════════════════ */
+@keyframes fx-salvo {
+    0%   { transform: scale(1); }
+    35%  { transform: scale(1.12); }
+    100% { transform: scale(1); }
+}
+.fx-salvo { animation: fx-salvo 450ms var(--fx-ease); }
+@media (prefers-reduced-motion: reduce) { .fx-salvo { animation: none !important; } }
