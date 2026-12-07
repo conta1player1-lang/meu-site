@@ -102,52 +102,119 @@ function abrirRelatorioModal() {
     setTimeout(function() { gerarGraficosNovos(contNiveis); }, 200);
 }
 
+/* ── Evolução da média: a linha "segue" ao trocar o período ──────────
+   Ponto novo parte do ponto anterior e vai para o valor (sobe ou desce).
+   Pontos que já existiam não se mexem. Ajuste a velocidade aqui. */
+var EVO_DUR = 1400;   /* ms que cada ponto leva para chegar ao valor */
+var EVO_PASSO = 600;  /* ms entre um ponto e o seguinte (desenho inicial) */
+
+function _evoPrevY(ctx) {
+    var ch = ctx.chart;
+    if (ctx.type !== "data" || ctx.mode !== "default" || ch._fxParado) return undefined;
+    if (ch._fxDesde !== undefined && ctx.index < ch._fxDesde) return undefined; /* já existia */
+    if (ctx.index === 0) return ch.scales.y.getPixelForValue(0);
+    return ch.getDatasetMeta(ctx.datasetIndex).data[ctx.index - 1].getProps(["y"], true).y;
+}
+function _evoAtraso(ctx) {
+    var ch = ctx.chart;
+    if (ctx.type !== "data" || ctx.mode !== "default" || ch._fxParado) return 0;
+    if (ch._fxDesde !== undefined) return ctx.index < ch._fxDesde ? 0 : (ctx.index - ch._fxDesde) * EVO_PASSO;
+    return 160 + ctx.index * EVO_PASSO;
+}
+function _atualizarLinhaEvolucao(ch, labels, dados, nVis) {
+    var ds = ch.data.datasets[0], antes = ch._nVis;
+    clearTimeout(ch._fxT);
+    ch._nVis = nVis;
+    ch._fxColapsa = undefined;
+    if (nVis > antes) { /* avança: os pontos novos saem do ponto anterior */
+        ch._fxDesde = antes; ch._fxParado = false;
+        ch.data.labels = labels; ds.data = dados;
+        ch.update();
+    } else { /* recua: o último ponto volta ao anterior e depois some */
+        var base = dados[nVis - 1], colapso = ds.data.slice();
+        for (var i = nVis; i < antes; i++) colapso[i] = base;
+        ch._fxParado = true; ch._fxColapsa = nVis;
+        ds.data = colapso;
+        ch.update();
+        ch._fxT = setTimeout(function() {
+            if (!ch.canvas) return; /* gráfico já destruído */
+            ch._fxColapsa = undefined;
+            ch.data.labels = labels; ds.data = dados;
+            ch.update("none");
+        }, EVO_DUR + 100);
+    }
+}
+
 function gerarGraficosNovos(contNiveis) {
     var coresNiveis  = ["#2563eb", "#16a34a", "#facc15", "#fb923c", "#ef4444"];
     var labelsNiveis = ["Leitor fluente", "Leitor avançado", "Leitor iniciante", "Pré-leitor 2", "Pré-leitor 1"];
     var turma = getTurmaAtual();
-    var labelsEvol = [], dadosEvol = [];
+    var labelsEvol = [], dadosEvol = [], nomesEvol = [], nVis = 0;
+    var perSel = getPeriodo(), idxSel = -1;
+    periodosArr.forEach(function(p, i) { if (p.v === perSel) idxSel = i; });
+    if (idxSel < 0) idxSel = periodosArr.length - 1; /* sem correspondência: mostra tudo, como antes */
 
-    periodosArr.forEach(function(p) {
+    periodosArr.forEach(function(p, i) {
         var als = getAlunos(p.v);
         if (als.length > 0) {
-            labelsEvol.push(p.t === "DIAGNÓSTICO" ? "Diag." : p.t.split(" ")[0]);
-            var sp = 0;
-            als.forEach(function(n) { sp += calcularSomaAluno(turma, p.v, n); });
-            dadosEvol.push((sp / als.length).toFixed(1));
-        }
-    });
-
-    if (relLineNew) relLineNew.destroy();
-    mostrarLoadingLocal("rel-chart-line-new");
-    relLineNew = new Chart(document.getElementById("rel-chart-line-new"), {
-        type: "line",
-        data: {
-            labels: labelsEvol,
-            datasets: [{
-                data: dadosEvol,
-                borderColor: "#3b82f6",
-                backgroundColor: "rgba(59,130,246,0.08)",
-                borderWidth: 2.5,
-                pointRadius: 6,
-                pointBackgroundColor: "#3b82f6",
-                fill: true,
-                tension: 0.4
-            }]
-        },
-        options: {
-            responsive: true, maintainAspectRatio: false,
-            animation: { duration: 700, easing: "easeOutCubic", delay: 160 },
-            scales: {
-                y: { beginAtZero: true, max: 14, ticks: { stepSize: 2, font: { size: 9 } } },
-                x: { ticks: { font: { size: 9 } } }
-            },
-            plugins: {
-                legend: { display: false },
-                datalabels: { anchor: "end", align: "top", formatter: function(v) { return v; }, font: { weight: "bold", size: 12 }, color: "#1e293b", offset: 2 }
+            var nomeP = p.t === "DIAGNÓSTICO" ? "Diag." : p.t.split(" ")[0];
+            nomesEvol.push(nomeP);
+            if (i <= idxSel) { /* só do diagnóstico até o período selecionado */
+                var sp = 0;
+                als.forEach(function(n) { sp += calcularSomaAluno(turma, p.v, n); });
+                labelsEvol.push(nomeP);
+                dadosEvol.push((sp / als.length).toFixed(1));
+                nVis++;
+            } else { /* espaço reservado: o eixo não se mexe quando o período avança */
+                labelsEvol.push("");
+                dadosEvol.push(null);
             }
         }
     });
+    var chaveEvol = turma + "|" + nomesEvol.join(",");
+    var cvEvol = document.getElementById("rel-chart-line-new");
+
+    if (relLineNew && relLineNew.canvas === cvEvol && relLineNew._chaveEvol === chaveEvol && relLineNew._nVis !== nVis) {
+        /* o período mudou na mesma turma: a linha segue (avança ou recua) em vez de redesenhar */
+        _atualizarLinhaEvolucao(relLineNew, labelsEvol, dadosEvol, nVis);
+    } else {
+        if (relLineNew) relLineNew.destroy();
+        mostrarLoadingLocal("rel-chart-line-new");
+        relLineNew = new Chart(cvEvol, {
+            type: "line",
+            data: {
+                labels: labelsEvol,
+                datasets: [{
+                    data: dadosEvol,
+                    borderColor: "#3b82f6",
+                    backgroundColor: "rgba(59,130,246,0.08)",
+                    borderWidth: 2.5,
+                    pointRadius: 6,
+                    pointBackgroundColor: "#3b82f6",
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                animation: {
+                    duration: EVO_DUR, easing: "easeInOutCubic",
+                    onComplete: function(a) { a.chart._fxParado = true; },
+                    y: { from: _evoPrevY, delay: _evoAtraso }
+                },
+                scales: {
+                    y: { beginAtZero: true, max: 14, ticks: { stepSize: 2, font: { size: 9 } } },
+                    x: { ticks: { font: { size: 9 } } }
+                },
+                plugins: {
+                    legend: { display: false },
+                    datalabels: { anchor: "end", align: "top", formatter: function(v, c) { return (c.chart._fxColapsa !== undefined && c.dataIndex >= c.chart._fxColapsa) ? null : v; }, font: { weight: "bold", size: 12 }, color: "#1e293b", offset: 2 }
+                }
+            }
+        });
+        relLineNew._chaveEvol = chaveEvol;
+        relLineNew._nVis = nVis;
+    }
 
     var total = Object.values(contNiveis).reduce(function(a, b) { return a + b; }, 0);
     var pcts  = labelsNiveis.map(function(l) { return total > 0 ? parseFloat(((contNiveis[l] || 0) / total * 100).toFixed(1)) : 0; });

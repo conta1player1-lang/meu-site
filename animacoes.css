@@ -261,13 +261,13 @@ select:focus-visible,
 }
 .badge-nivel.fx-fluente {
     position: relative; isolation: isolate;
-    animation: fx-fluente-pop 1400ms var(--fx-ease) 600ms backwards;
+    animation: fx-fluente-pop 1400ms var(--fx-ease) 1400ms backwards;
 }
 .badge-nivel.fx-fluente::after {
     content: ""; position: absolute; inset: -8px -12px; z-index: -1;
     border-radius: 999px; pointer-events: none;
     background: radial-gradient(closest-side, rgba(250, 204, 21, .70), rgba(250, 204, 21, 0) 72%);
-    animation: fx-fluente-brilho 1800ms ease-out 600ms both;
+    animation: fx-fluente-brilho 1800ms ease-out 1400ms both;
 }
 @media (prefers-reduced-motion: reduce) {
     .badge-nivel.fx-fluente, .badge-nivel.fx-fluente::after { animation: none !important; }

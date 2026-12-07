@@ -61,7 +61,7 @@
     });
 
     /* ── Recomendações: alunos sobem/descem e brilho em quem chegou a fluente ── */
-    var T_MOVER = 1100, T_CONTAR = 1100; /* ms — ajuste aqui para deixar mais lento ou mais rápido */
+    var T_MOVER = 1900, T_CONTAR = 1900; /* ms — ajuste aqui para deixar mais lento ou mais rápido */
     function suaveIO(p) { return p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; }
     var corpoRel = document.getElementById("rel-tabela-body");
     var snap = null, gatilho = null;
@@ -124,7 +124,7 @@
                 if (isFinite(a.score) && isFinite(n.score) && a.score !== n.score && n.tr.cells[1]) tweenNum(n.tr.cells[1], a.score, n.score);
                 if (avancou && n.flu && !a.flu) { /* CHEGOU a fluente neste período */
                     var b = n.tr.querySelector(".badge-nivel");
-                    if (b) { b.classList.add("fx-fluente"); setTimeout(function () { b.classList.remove("fx-fluente"); }, 3000); }
+                    if (b) { b.classList.add("fx-fluente"); setTimeout(function () { b.classList.remove("fx-fluente"); }, 3800); }
                 }
             });
         }).observe(corpoRel, { childList: true });
