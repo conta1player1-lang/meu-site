@@ -137,7 +137,7 @@ function gerarGraficosNovos(contNiveis) {
         },
         options: {
             responsive: true, maintainAspectRatio: false,
-            animation: { duration: 500 },
+            animation: { duration: 700, easing: "easeOutCubic", delay: 160 },
             scales: {
                 y: { beginAtZero: true, max: 14, ticks: { stepSize: 2, font: { size: 9 } } },
                 x: { ticks: { font: { size: 9 } } }
@@ -162,7 +162,7 @@ function gerarGraficosNovos(contNiveis) {
         },
         options: {
             responsive: true, maintainAspectRatio: false,
-            animation: { duration: 500 },
+            animation: { duration: 800, easing: "easeOutCubic", delay: function (c) { return (c.type === "data" && c.mode === "default") ? 160 + Math.min(c.dataIndex, 8) * 70 : 0; } },
             scales: {
                 y: { beginAtZero: true, max: 100, ticks: { callback: function(v) { return v + "%"; }, font: { size: 9 } } },
                 x: { ticks: { font: { size: 9 }, maxRotation: 45 } }
@@ -466,7 +466,7 @@ function renderizarGraficosComparativos(turmas, periodo) {
             },
             options: {
                 responsive: false, maintainAspectRatio: false,
-                animation: { duration: 600, easing: "easeOutQuart" },
+                animation: { duration: 850, easing: "easeOutCubic", delay: function (c) { return (c.type === "data" && c.mode === "default") ? 160 + Math.min(c.dataIndex, 8) * 70 : 0; } },
                 layout: { padding: { top: 30 } },
                 plugins: {
                     legend: { display: false },
@@ -542,7 +542,7 @@ function renderizarGraficosComparativos(turmas, periodo) {
             data: { labels: labelsEvol, datasets: dsEvol },
             options: {
                 responsive: false, maintainAspectRatio: false,
-                animation: { duration: 600, easing: "easeOutQuart" },
+                animation: { duration: 700, easing: "easeOutCubic", delay: 160 },
                 /* top maior para labels do valor 14 não serem cortados */
                 layout: { padding: { top: 48, right: 24, bottom: 8 } },
                 plugins: {
@@ -756,7 +756,7 @@ function renderizarGraficosComparativos(turmas, periodo) {
             data: { labels: labsHab, datasets: datasetsHab },
             options: {
                 responsive: false, maintainAspectRatio: false,
-                animation: { duration: 700, easing: "easeOutQuart" },
+                animation: { duration: 850, easing: "easeOutCubic", delay: function (c) { return (c.type === "data" && c.mode === "default") ? 160 + Math.min(c.dataIndex, 8) * 60 + c.datasetIndex * 40 : 0; } },
                 layout: { padding: { top: _showEvo ? 56 : 36 } }, /* espaço p/ 2 linhas */
                 plugins: {
                     legend: {
@@ -1433,7 +1433,7 @@ function caRenderizarGraficoEvolucao() {
         data: { labels: labels, datasets: datasets },
         options: {
             responsive: false, maintainAspectRatio: false,
-            animation: { duration: 500, easing: "easeOutQuart" },
+            animation: { duration: 700, easing: "easeOutCubic", delay: 160 },
             layout: {},
             plugins: {
                 legend: { display: false },

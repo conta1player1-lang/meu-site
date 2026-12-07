@@ -131,3 +131,115 @@ button,
         animation: none !important;
     }
 }
+
+/* ════════════════════════════════════════════════════════════════
+   ETAPA 1 — MOVIMENTO (A1, A5, A6, A7, A9, A14)
+   Só transform/opacity. O estado BASE de cada elemento continua
+   visível; a animação só define o ponto de partida (from).
+   Entradas dentro de .fx-entra são acionadas por efeitos.js apenas
+   em troca de aba, período ou turma — nunca por re-render.
+════════════════════════════════════════════════════════════════ */
+:root { --fx-ease: cubic-bezier(.22, 1, .36, 1); }
+
+/* A14 — spinner local: faltava o @keyframes (mantém o centro) */
+@keyframes av-spin {
+    from { transform: translate(-50%, -50%) rotate(0deg); }
+    to   { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+@keyframes fx-aba-in     { from { opacity: 0; } }
+@keyframes fx-overlay-in { from { opacity: 0; } }
+@keyframes fx-modal-in   { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+@keyframes fx-encher     { from { transform: translateX(-101%); } }
+@keyframes fx-sobe       { from { opacity: 0; transform: translateY(8px); } }
+@keyframes fx-surge      { from { opacity: 0; } }
+
+/* A6 — troca de aba: fade (só opacity, para não criar bloco de contenção) */
+.content-body.active { animation: fx-aba-in 180ms ease-out; }
+
+/* A7 — abrir modais (todos alternam display none→flex/block, o que reinicia a animação) */
+.modal-overlay,
+.ca-modal-overlay,
+#modal-frequencia.freq-aberto { animation: fx-overlay-in 180ms ease-out; }
+.modal-content,
+.modal-atv-card,
+.modal-atv-form-card { animation: fx-modal-in 240ms var(--fx-ease); }
+
+/* A1 — barras de nível (Lançamentos) deslizam para dentro da trilha */
+.fx-entra #grafico-niveis-barras > div > div:nth-child(2) > div {
+    animation: fx-encher 800ms var(--fx-ease) backwards;
+}
+.fx-entra #grafico-niveis-barras > div:nth-child(2) > div:nth-child(2) > div { animation-delay: 80ms; }
+.fx-entra #grafico-niveis-barras > div:nth-child(3) > div:nth-child(2) > div { animation-delay: 160ms; }
+.fx-entra #grafico-niveis-barras > div:nth-child(4) > div:nth-child(2) > div { animation-delay: 240ms; }
+.fx-entra #grafico-niveis-barras > div:nth-child(5) > div:nth-child(2) > div { animation-delay: 320ms; }
+
+/* A5 — entrada escalonada de cards e listas */
+.fx-entra :is(.card-resumo, .insight-card, .atv-card, .report-chart-card, .item-evolucao) {
+    animation: fx-sobe 320ms var(--fx-ease) backwards;
+}
+.fx-entra :is(.card-resumo, .insight-card, .atv-card, .report-chart-card, .item-evolucao):nth-child(2) { animation-delay: 45ms; }
+.fx-entra :is(.card-resumo, .insight-card, .atv-card, .report-chart-card, .item-evolucao):nth-child(3) { animation-delay: 90ms; }
+.fx-entra :is(.card-resumo, .insight-card, .atv-card, .report-chart-card, .item-evolucao):nth-child(4) { animation-delay: 135ms; }
+.fx-entra :is(.card-resumo, .insight-card, .atv-card, .report-chart-card, .item-evolucao):nth-child(5) { animation-delay: 180ms; }
+.fx-entra :is(.card-resumo, .insight-card, .atv-card, .report-chart-card, .item-evolucao):nth-child(6) { animation-delay: 225ms; }
+.fx-entra :is(.card-resumo, .insight-card, .atv-card, .report-chart-card, .item-evolucao):nth-child(n+7) { animation-delay: 270ms; }
+
+/* A5 — linhas da tabela de Lançamentos (opacity apenas: transform em <tr> é inconsistente) */
+.fx-entra #tabela-body tr { animation: fx-surge 260ms ease-out backwards; }
+.fx-entra #tabela-body tr:nth-child(2)  { animation-delay: 25ms; }
+.fx-entra #tabela-body tr:nth-child(3)  { animation-delay: 50ms; }
+.fx-entra #tabela-body tr:nth-child(4)  { animation-delay: 75ms; }
+.fx-entra #tabela-body tr:nth-child(5)  { animation-delay: 100ms; }
+.fx-entra #tabela-body tr:nth-child(6)  { animation-delay: 125ms; }
+.fx-entra #tabela-body tr:nth-child(7)  { animation-delay: 150ms; }
+.fx-entra #tabela-body tr:nth-child(8)  { animation-delay: 175ms; }
+.fx-entra #tabela-body tr:nth-child(9)  { animation-delay: 200ms; }
+.fx-entra #tabela-body tr:nth-child(10) { animation-delay: 225ms; }
+.fx-entra #tabela-body tr:nth-child(11) { animation-delay: 250ms; }
+.fx-entra #tabela-body tr:nth-child(n+12) { animation-delay: 275ms; }
+
+/* A9 — retorno ao toque/clique, hover de linha e anel de foco (teclado) */
+.btn-header:active,
+.btn-card-action:active,
+.btn-toggle-lista:active,
+.msg-group-tab:active,
+.modal-btns button:active { transform: scale(.97); }
+.nav-item:active { transform: scale(.985); }
+
+#aba-lancamentos .table-container tbody tr { transition: background-color 150ms ease; }
+@media (hover: hover) {
+    #aba-lancamentos .table-container tbody tr:hover { background-color: var(--bg-active); }
+}
+
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible {
+    outline: 2px solid var(--cor-primaria);
+    outline-offset: 2px;
+}
+
+/* Impressão: nenhuma animação nem transição */
+@media print {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Movimento reduzido: sem entradas (evita elementos invisíveis durante o atraso) */
+@media (prefers-reduced-motion: reduce) {
+    .content-body.active, .modal-overlay, .ca-modal-overlay, #modal-frequencia.freq-aberto,
+    .modal-content, .modal-atv-card, .modal-atv-form-card, .fx-entra * { animation: none !important; }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   ETAPA 2 — A10: pulso na célula ao registrar uma nota.
+   Significa "registrado neste aparelho". NÃO indica sincronização
+   com o servidor (isso continua sendo papel do toast).
+════════════════════════════════════════════════════════════════ */
+@keyframes fx-salvo {
+    0%   { transform: scale(1); }
+    35%  { transform: scale(1.12); }
+    100% { transform: scale(1); }
+}
+.fx-salvo { animation: fx-salvo 450ms var(--fx-ease); }
+@media (prefers-reduced-motion: reduce) { .fx-salvo { animation: none !important; } }
