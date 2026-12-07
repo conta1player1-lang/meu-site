@@ -243,3 +243,32 @@ select:focus-visible,
 }
 .fx-salvo { animation: fx-salvo 450ms var(--fx-ease); }
 @media (prefers-reduced-motion: reduce) { .fx-salvo { animation: none !important; } }
+
+/* ════════════════════════════════════════════════════════════════
+   ETAPA 3 — Recomendações: brilho dourado em quem CHEGOU a
+   "Leitor fluente" neste período (acionado por efeitos.js).
+════════════════════════════════════════════════════════════════ */
+@keyframes fx-fluente-pop {
+    0%   { transform: scale(1); }
+    30%  { transform: scale(1.14); }
+    60%  { transform: scale(1.04); }
+    100% { transform: scale(1); }
+}
+@keyframes fx-fluente-brilho {
+    0%   { opacity: 0; transform: scale(.6); }
+    35%  { opacity: 1; transform: scale(1.15); }
+    100% { opacity: 0; transform: scale(1.5); }
+}
+.badge-nivel.fx-fluente {
+    position: relative; isolation: isolate;
+    animation: fx-fluente-pop 1100ms var(--fx-ease);
+}
+.badge-nivel.fx-fluente::after {
+    content: ""; position: absolute; inset: -8px -12px; z-index: -1;
+    border-radius: 999px; pointer-events: none;
+    background: radial-gradient(closest-side, rgba(250, 204, 21, .70), rgba(250, 204, 21, 0) 72%);
+    animation: fx-fluente-brilho 1300ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+    .badge-nivel.fx-fluente, .badge-nivel.fx-fluente::after { animation: none !important; }
+}
