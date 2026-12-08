@@ -1,5 +1,5 @@
 /* Service Worker — A.V. Leitura em Foco v3 */
-const CACHE = 'av-leitura-v47';
+const CACHE = 'av-leitura-v48';
 const ASSETS = [
     '/index.html',
     '/main.css', '/componentes.css', '/temas.css',

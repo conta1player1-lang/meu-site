@@ -157,11 +157,64 @@ function _atualizarLinhaEvolucao(ch, labels, dados, nVis) {
     }
 }
 
+/* ── Evolução da média: balão com a variação em % ───────────────────
+   Mostra quanto a média variou em relação ao período anterior (com seta)
+   e a evolução total desde o primeiro período. O 1º ponto não tem balão. */
+var EVO_TOTAL_SOMA = false; /* false: total real vs. 1º período (composto); true: soma simples das variações */
+
+function _evoPct(de, para) { return de > 0 ? (para - de) / de * 100 : null; }
+function _evoClasse(v) { return v === null ? "zero" : v > 0.04 ? "up" : v < -0.04 ? "down" : "zero"; }
+function _evoFmt(v) {
+    if (v === null) return "\u2014";
+    var s = Math.abs(v).toFixed(1).replace(".", ",");
+    return (v > 0.04 ? "+" : v < -0.04 ? "\u2212" : "") + s + "%";
+}
+var _EVO_SETA = {
+    up:   '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    down: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    zero: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>'
+};
+function _evoBalao(ctx) {
+    var ch = ctx.chart, tip = ctx.tooltip, card = ch.canvas.parentNode;
+    var el = card.querySelector(".evo-tip");
+    if (!el) { el = document.createElement("div"); el.className = "evo-tip"; card.appendChild(el); }
+    var dp = tip.dataPoints && tip.dataPoints[0], i = dp ? dp.dataIndex : -1, m = ch._medias;
+    if (tip.opacity === 0 || !m || i < 1 || m[i] == null || m[i - 1] == null) { el.classList.remove("on"); return; }
+
+    var passo = _evoPct(m[i - 1], m[i]), total = null;
+    if (EVO_TOTAL_SOMA) {
+        for (var k = 1; k <= i; k++) { var s = _evoPct(m[k - 1], m[k]); if (s !== null) total = (total || 0) + s; }
+    } else {
+        total = _evoPct(m[0], m[i]);
+    }
+    var cp = _evoClasse(passo), ct = _evoClasse(total);
+    el.innerHTML =
+        '<div class="evo-tip-grade">' +
+          '<div class="evo-tip-col"><span class="evo-tip-leg">vs. anterior</span>' +
+            '<span class="evo-tip-val ' + cp + '">' + _EVO_SETA[cp] + '<span>' + _evoFmt(passo) + '</span></span></div>' +
+          '<div class="evo-tip-col"><span class="evo-tip-leg">total</span>' +
+            '<span class="evo-tip-val ' + ct + '"><span>' + _evoFmt(total) + '</span></span></div>' +
+        '</div>';
+
+    /* posição: acima do ponto (ou abaixo, se não couber), sempre dentro do card */
+    var larg = card.clientWidth, w = el.offsetWidth, h = el.offsetHeight;
+    var x = ch.canvas.offsetLeft + tip.caretX, y = ch.canvas.offsetTop + tip.caretY;
+    x = Math.max(w / 2 + 4, Math.min(x, larg - w / 2 - 4));
+    var abaixo = (y - h - 44) < 0; /* 44 px: deixa livre o número que fica em cima da bolinha */
+    var jaVisivel = el.classList.contains("on");
+    if (!jaVisivel) el.style.transition = "none"; /* aparece no lugar certo, sem deslizar do ponto anterior */
+    el.classList.toggle("abaixo", abaixo);
+    el.style.setProperty("--tx", x + "px");
+    el.style.setProperty("--ty", (y + (abaixo ? 18 : -44)) + "px");
+    if (!jaVisivel) { void el.offsetWidth; el.style.transition = ""; }
+    el.classList.add("on");
+}
+
 function gerarGraficosNovos(contNiveis) {
     var coresNiveis  = ["#2563eb", "#16a34a", "#facc15", "#fb923c", "#ef4444"];
     var labelsNiveis = ["Leitor fluente", "Leitor avançado", "Leitor iniciante", "Pré-leitor 2", "Pré-leitor 1"];
     var turma = getTurmaAtual();
-    var labelsEvol = [], dadosEvol = [], nomesEvol = [], nVis = 0;
+    var labelsEvol = [], dadosEvol = [], mediasEvol = [], nomesEvol = [], nVis = 0;
     var perSel = getPeriodo(), idxSel = -1;
     periodosArr.forEach(function(p, i) { if (p.v === perSel) idxSel = i; });
     if (idxSel < 0) idxSel = periodosArr.length - 1; /* sem correspondência: mostra tudo, como antes */
@@ -176,10 +229,12 @@ function gerarGraficosNovos(contNiveis) {
                 als.forEach(function(n) { sp += calcularSomaAluno(turma, p.v, n); });
                 labelsEvol.push(nomeP);
                 dadosEvol.push((sp / als.length).toFixed(1));
+                mediasEvol.push(sp / als.length); /* média sem arredondar, para os % do balão */
                 nVis++;
             } else { /* espaço reservado: o eixo não se mexe quando o período avança */
                 labelsEvol.push("");
                 dadosEvol.push(null);
+                mediasEvol.push(null);
             }
         }
     });
@@ -192,6 +247,8 @@ function gerarGraficosNovos(contNiveis) {
     } else {
         if (relLineNew) relLineNew.destroy();
         mostrarLoadingLocal("rel-chart-line-new");
+        var tpAntigo = cvEvol.parentNode.querySelector(".evo-tip");
+        if (tpAntigo) tpAntigo.classList.remove("on");
         relLineNew = new Chart(cvEvol, {
             type: "line",
             data: {
@@ -202,6 +259,8 @@ function gerarGraficosNovos(contNiveis) {
                     backgroundColor: "rgba(59,130,246,0.08)",
                     borderWidth: 2.5,
                     pointRadius: 6,
+                    pointHitRadius: 14,
+                    pointHoverRadius: 8,
                     pointBackgroundColor: "#3b82f6",
                     fill: true,
                     tension: 0.4
@@ -228,6 +287,7 @@ function gerarGraficosNovos(contNiveis) {
                 },
                 plugins: {
                     legend: { display: false },
+                    tooltip: { enabled: false, external: _evoBalao },
                     datalabels: { anchor: "end", align: "top", formatter: function(v, c) {
                         var ch = c.chart;
                         if (ch._fxColapsa !== undefined && c.dataIndex >= ch._fxColapsa) return null; /* recuando */
@@ -242,6 +302,7 @@ function gerarGraficosNovos(contNiveis) {
         grafEvol._nVis = Math.min(1, nVis);
         grafEvol._fxProx = nVis > 1 ? function() { _evoRevelar(grafEvol, dadosEvol, nVis, 1, EVO_DUR_INI); } : null;
     }
+    relLineNew._medias = mediasEvol;
 
     var total = Object.values(contNiveis).reduce(function(a, b) { return a + b; }, 0);
     var pcts  = labelsNiveis.map(function(l) { return total > 0 ? parseFloat(((contNiveis[l] || 0) / total * 100).toFixed(1)) : 0; });
