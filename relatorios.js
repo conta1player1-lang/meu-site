@@ -109,20 +109,27 @@ var EVO_DUR     = 1400; /* ms por trecho ao trocar de período */
 var EVO_DUR_INI = 700;  /* ms por trecho no desenho inicial (ao abrir a aba/turma) */
 var EVO_PAUSA   = 150;  /* ms de respiro entre um trecho e o seguinte */
 
+function _evoAnterior(ch, di, indice) { /* último ponto COM dado antes de "indice" na série di */
+    var dados = ch.data.datasets[di].data, meta = ch.getDatasetMeta(di).data;
+    for (var j = indice - 1; j >= 0; j--) { if (dados[j] !== null && dados[j] !== undefined && meta[j]) return meta[j]; }
+    return null;
+}
 function _evoDe(prop) { /* ponto novo parte da posição FINAL do ponto anterior */
     return function(ctx) {
         var ch = ctx.chart;
         if (ctx.type !== "data" || ctx.mode !== "default" || ch._fxParado) return undefined;
         if (ch._fxDesde !== undefined && ctx.index < ch._fxDesde) return undefined; /* já existia */
-        if (ctx.index === 0) return prop === "y" ? ch.scales.y.getPixelForValue(0) : undefined;
-        return ch.getDatasetMeta(ctx.datasetIndex).data[ctx.index - 1].getProps([prop], true)[prop];
+        var ant = ctx.index === 0 ? null : _evoAnterior(ch, ctx.datasetIndex, ctx.index);
+        if (!ant) return prop === "y" ? ch.scales.y.getPixelForValue(0) : undefined; /* sem ponto anterior: sobe do eixo */
+        return ant.getProps([prop], true)[prop];
     };
 }
 function _evoPara(prop) { /* ao recuar, os pontos que saem voltam até o último que fica */
     return function(ctx) {
         var ch = ctx.chart;
         if (ch._fxColapsa === undefined || ctx.type !== "data" || ctx.mode !== "default" || ctx.index < ch._fxColapsa) return undefined;
-        return ch.getDatasetMeta(ctx.datasetIndex).data[ch._fxColapsa - 1].getProps([prop], true)[prop];
+        var alvo = _evoAnterior(ch, ctx.datasetIndex, ch._fxColapsa);
+        return alvo ? alvo.getProps([prop], true)[prop] : undefined;
     };
 }
 function _evoAtraso(ctx) { /* só o 1º desenho espera a camada de carregamento sumir */
@@ -208,6 +215,210 @@ function _evoBalao(ctx) {
     el.style.setProperty("--ty", (y + (abaixo ? 18 : -44)) + "px");
     if (!jaVisivel) { void el.offsetWidth; el.style.transition = ""; }
     el.classList.add("on");
+}
+
+/* ── Comparar Turmas — "Evolução ao longo do tempo" ───────────────────
+   Mesmas regras do gráfico de Recomendações: mostra só do primeiro período
+   até o selecionado; as linhas viajam de um ponto ao próximo; o balão traz
+   a variação em %. Com "Todos os períodos" aparecem todos. */
+function _evoEsc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+
+function _evoTotalSerie(serie, i) { /* evolução total da série até o ponto i, ignorando lacunas */
+    var ini = -1, ant = -1, soma = null, k, s;
+    for (k = 0; k <= i; k++) {
+        if (serie[k] == null) continue;
+        if (ini < 0) ini = k;
+        if (ant >= 0) { s = _evoPct(serie[ant], serie[k]); if (s !== null) soma = (soma || 0) + s; }
+        ant = k;
+    }
+    if (EVO_TOTAL_SOMA) return soma;
+    return (ini >= 0 && ini < i) ? _evoPct(serie[ini], serie[i]) : null;
+}
+function _evoCompletar(a) { /* fim de cada trecho: mostra o número do ponto que chegou e encadeia o próximo */
+    var c = a.chart;
+    if (c._fxParado) return;
+    c._fxParado = true;
+    c.update("none");
+    var f = c._fxProx; c._fxProx = null;
+    if (f) setTimeout(f, EVO_PAUSA);
+}
+function _cmpRevelar(ch, dados, total, k, dur) { /* mostra o período k em todas as turmas, cada linha saindo do seu ponto anterior */
+    if (!ch.canvas || k >= total) return;
+    ch._fxDesde = k; ch._fxParado = false; ch._nVis = k + 1;
+    ch.options.animation.duration = dur;
+    ch.data.datasets.forEach(function(ds, di) {
+        ds.data = dados[di].map(function(v, i) { return i <= k ? v : null; });
+    });
+    ch._fxProx = (k + 1 < total) ? function() { _cmpRevelar(ch, dados, total, k + 1, dur); } : null;
+    ch.update();
+}
+function _cmpAtualizar(ch, evo) {
+    var antes = ch._nVis;
+    clearTimeout(ch._fxT);
+    ch._fxProx = null; ch._fxColapsa = undefined;
+    if (evo.nVis > antes) { /* avança */
+        ch.data.labels = evo.labels;
+        _cmpRevelar(ch, evo.dados, evo.nVis, antes, EVO_DUR);
+    } else { /* recua: as linhas voltam até o último período que fica e depois somem */
+        ch._nVis = evo.nVis; ch._fxParado = true; ch._fxColapsa = evo.nVis;
+        ch.options.animation.duration = EVO_DUR;
+        ch.update();
+        ch._fxT = setTimeout(function() {
+            if (!ch.canvas) return;
+            ch._fxColapsa = undefined;
+            ch.data.labels = evo.labels;
+            ch.data.datasets.forEach(function(ds, di) { ds.data = evo.dados[di]; });
+            ch.update("none");
+        }, EVO_DUR + 100);
+    }
+}
+function _evoCompDados(turmas, periodo) {
+    var idxSel = -1;
+    periodosArr.forEach(function(p, i) { if (p.v === periodo) idxSel = i; });
+    if (periodo === "TODOS" || idxSel < 0) idxSel = periodosArr.length - 1;
+    var labels = [], nomes = [], nVis = 0, dados = turmas.map(function() { return []; });
+    periodosArr.forEach(function(p, i) {
+        var vals = turmas.map(function(t) {
+            var v = calcularMediaTurmaPeriodoComparar(t, p.v);
+            return v > 0 ? parseFloat(v.toFixed(2)) : null;
+        });
+        if (!vals.some(function(v) { return v !== null; })) return; /* nenhuma turma tem dados: sem espaço no eixo */
+        var nome = p.t === "DIAGNÓSTICO" ? "Diag." : p.t.split(" ")[0];
+        var vis = i <= idxSel; /* só do primeiro período até o selecionado */
+        nomes.push(nome);
+        labels.push(vis ? nome : ""); /* períodos seguintes: espaço reservado, o eixo não se mexe */
+        vals.forEach(function(v, di) { dados[di].push(vis ? v : null); });
+        if (vis) nVis++;
+    });
+    return { labels: labels, dados: dados, nVis: nVis, chave: turmas.join("|") + "#" + nomes.join(","), reusar: false };
+}
+function _evoCompPreparar(turmas, periodo) { /* decide se o gráfico atual pode seguir (só o período mudou) */
+    var evo = _evoCompDados(turmas, periodo), g = compEvolucaoChart;
+    evo.reusar = !!(g && g.canvas && g.canvas === document.getElementById("chart-evolucao-tempo") && g._chave === evo.chave && g._nVis !== evo.nVis);
+    if (!evo.reusar) compEvolucaoChart = _destroyChart(compEvolucaoChart);
+    return evo;
+}
+function _evoBalaoComp(ctx) {
+    var ch = ctx.chart, tip = ctx.tooltip, wrap = ch.canvas.parentNode;
+    var el = wrap.querySelector(".evo-tip");
+    if (!el) { el = document.createElement("div"); el.className = "evo-tip"; wrap.appendChild(el); }
+    var dp = tip.dataPoints && tip.dataPoints[0], dados = ch._dadosFinais;
+    if (tip.opacity === 0 || !dp || !dados) { el.classList.remove("on"); return; }
+    var serie = dados[dp.datasetIndex], i = dp.dataIndex, ant = -1, j;
+    if (!serie || serie[i] == null) { el.classList.remove("on"); return; }
+    for (j = i - 1; j >= 0; j--) { if (serie[j] != null) { ant = j; break; } }
+    if (ant < 0) { el.classList.remove("on"); return; } /* 1º ponto desta turma: nada a comparar */
+
+    var passo = _evoPct(serie[ant], serie[i]), total = _evoTotalSerie(serie, i);
+    var cp = _evoClasse(passo), ct = _evoClasse(total), ds = ch.data.datasets[dp.datasetIndex];
+    el.innerHTML =
+        '<div class="evo-tip-turma"><i style="background:' + ds.borderColor + '"></i><span>' + _evoEsc(ds.label) + '</span></div>' +
+        '<div class="evo-tip-grade">' +
+          '<div class="evo-tip-col"><span class="evo-tip-leg">vs. anterior</span>' +
+            '<span class="evo-tip-val ' + cp + '">' + _EVO_SETA[cp] + '<span>' + _evoFmt(passo) + '</span></span></div>' +
+          '<div class="evo-tip-col"><span class="evo-tip-leg">total</span>' +
+            '<span class="evo-tip-val ' + ct + '"><span>' + _evoFmt(total) + '</span></span></div>' +
+        '</div>';
+
+    var larg = wrap.clientWidth, w = el.offsetWidth, h = el.offsetHeight;
+    var x = ch.canvas.offsetLeft + tip.caretX, y = ch.canvas.offsetTop + tip.caretY;
+    x = Math.max(w / 2 + 4, Math.min(x, larg - w / 2 - 4));
+    var abaixo = (y - h - 44) < 0;
+    var jaVisivel = el.classList.contains("on");
+    if (!jaVisivel) el.style.transition = "none";
+    el.classList.toggle("abaixo", abaixo);
+    el.style.setProperty("--tx", x + "px");
+    el.style.setProperty("--ty", (y + (abaixo ? 18 : -44)) + "px");
+    if (!jaVisivel) { void el.offsetWidth; el.style.transition = ""; }
+    el.classList.add("on");
+}
+function _evoCompDesenhar(turmas, evo, cores) {
+    var nT = turmas.length, g0 = compEvolucaoChart;
+    if (evo.reusar && g0) { /* só o período mudou: a linha segue em vez de redesenhar */
+        g0._dadosFinais = evo.dados; g0._alvoVis = evo.nVis;
+        _cmpAtualizar(g0, evo);
+        return;
+    }
+    var c2 = _sharpCanvas("chart-evolucao-tempo");
+    if (!c2) return;
+    var tpAntigo = c2.parentNode.querySelector(".evo-tip");
+    if (tpAntigo) tpAntigo.classList.remove("on");
+
+    /* Estratégia adaptativa anti-sobreposição dos números:
+       ≤2 turmas → todos os pontos visíveis, alternância top/bottom
+       3-5 turmas → só 1º e último ponto para evitar acúmulo no meio
+       >5 turmas → só último ponto (final de cada linha) */
+    var fonte = Math.max(8, 11 - Math.max(0, nT - 2));
+    var exibir = function(ctx) {
+        var ch = ctx.chart, i = ctx.dataIndex, val = ctx.dataset.data[i];
+        if (val === null || val === undefined) return false;
+        if (ch._fxColapsa !== undefined && i >= ch._fxColapsa) return false; /* recuando */
+        if (!ch._fxParado && i === (ch._fxDesde !== undefined ? ch._fxDesde : 0)) return false; /* em viagem: o número aparece quando chega */
+        var ultimo = (ch._alvoVis || 1) - 1;
+        if (nT <= 2) return true;
+        if (nT <= 5) return i === 0 || i === ultimo;
+        return i === ultimo;
+    };
+    var alinhar = function(ctx) { return ctx.datasetIndex % 2 === 0 ? "top" : "bottom"; };
+    var afastar = function(ctx) { return 5 + Math.floor(ctx.datasetIndex / 2) * 6; };
+
+    var datasets = turmas.map(function(turma, idx) {
+        return {
+            label: turma,
+            data: evo.dados[idx].map(function(v, i) { return i === 0 ? v : null; }), /* 1º período; os demais saem dele, um a um */
+            borderColor:     cores[idx % cores.length],
+            backgroundColor: cores[idx % cores.length] + "22",
+            tension: 0.4, fill: false,
+            spanGaps: false, /* null = não conecta ponto vazio */
+            pointRadius: 5, pointHitRadius: 14, pointHoverRadius: 8, borderWidth: 2.5
+        };
+    });
+    var g = new Chart(c2, {
+        type: "line",
+        data: { labels: evo.labels, datasets: datasets },
+        options: {
+            responsive: false, maintainAspectRatio: false,
+            interaction: { mode: "nearest", intersect: true },
+            animation: {
+                duration: EVO_DUR_INI, easing: "easeInOutCubic", onComplete: _evoCompletar,
+                x: { from: _evoDe("x"), to: _evoPara("x"), delay: _evoAtraso },
+                y: { from: _evoDe("y"), to: _evoPara("y"), delay: _evoAtraso }
+            },
+            /* top maior para labels do valor 14 não serem cortados */
+            layout: { padding: { top: 48, right: 24, bottom: 8 } },
+            plugins: {
+                legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 10 }, padding: 14 } },
+                tooltip: { enabled: false, external: _evoBalaoComp },
+                datalabels: {
+                    display: exibir,
+                    anchor: "end",
+                    align: alinhar,
+                    offset: afastar,
+                    formatter: function(v) {
+                        return (v !== null && v !== undefined) ? parseFloat(v).toFixed(1) : "";
+                    },
+                    font: { weight: "700", size: fonte },
+                    color: function(ctx) { return ctx.dataset.borderColor; },
+                    /* fundo branco garante leitura quando label cruza linha ou outra label */
+                    backgroundColor: "rgba(255,255,255,0.85)",
+                    borderRadius: 3,
+                    padding: { top: 2, bottom: 2, left: 4, right: 4 }
+                }
+            },
+            scales: {
+                y: {
+                    min: 0, max: 14,
+                    ticks: { stepSize: 1, precision: 0, font: { size: 10 } },
+                    grid: { color: "rgba(0,0,0,0.06)" }
+                },
+                x: { ticks: { font: { size: 10 } }, grid: { display: false } }
+            }
+        }
+    });
+    g._chave = evo.chave; g._dadosFinais = evo.dados; g._alvoVis = evo.nVis;
+    g._nVis = Math.min(1, evo.nVis);
+    g._fxProx = evo.nVis > 1 ? function() { _cmpRevelar(g, evo.dados, evo.nVis, 1, EVO_DUR_INI); } : null;
+    compEvolucaoChart = g;
 }
 
 function gerarGraficosNovos(contNiveis) {
@@ -590,7 +801,7 @@ function renderizarGraficosComparativos(turmas, periodo) {
 
     /* ── DESTRUIR todos os charts antes de qualquer new Chart() ── */
     compMediaChart      = _destroyChart(compMediaChart);
-    compEvolucaoChart   = _destroyChart(compEvolucaoChart);
+    var evoComp = _evoCompPreparar(turmas, periodo); /* só destrói o gráfico de evolução se não der para reaproveitá-lo */
     compHabilidadesChart = _destroyChart(compHabilidadesChart);
 
     /* Tooltip premium */
@@ -648,88 +859,7 @@ function renderizarGraficosComparativos(turmas, periodo) {
     /* ════════════════════════════════════════════════════════════
        GRÁFICO 2: Evolução ao longo do tempo (linha)
     ════════════════════════════════════════════════════════════ */
-    var periodosEvol = todosPeriodos ? _periodosComDados(turmas[0]) : periodosArr;
-    var labelsEvol   = periodosEvol.map(function(p) {
-        return p.t === "DIAGNÓSTICO" ? "Diag." : p.t.split(" ")[0];
-    });
-    var dsEvol = turmas.map(function(turma, idx) {
-        return {
-            label: turma,
-            data: periodosEvol.map(function(p) {
-                var v = calcularMediaTurmaPeriodoComparar(turma, p.v);
-                return v > 0 ? parseFloat(v.toFixed(2)) : null;
-            }),
-            borderColor:     cores[idx % cores.length],
-            backgroundColor: cores[idx % cores.length] + "22",
-            tension: 0.4, fill: false,
-            spanGaps: false, /* null = não conecta ponto vazio */
-            pointRadius: 5, pointHoverRadius: 7, borderWidth: 2.5
-        };
-    });
-    var nT = turmas.length;
-    /* Estratégia adaptativa anti-sobreposição:
-       ≤2 turmas → todos os pontos visíveis, alternância top/bottom
-       3-5 turmas → só 1º e último ponto para evitar acúmulo no meio
-       >5 turmas → só último ponto (final de cada linha)           */
-    var _dlFontSize = Math.max(8, 11 - Math.max(0, nT - 2));
-    var _dlDisplay  = function(ctx) {
-        var val = ctx.dataset.data[ctx.dataIndex];
-        if (val === null || val === undefined) return false;
-        if (nT <= 2) return true;
-        if (nT <= 5) return ctx.dataIndex === 0 || ctx.dataIndex === labelsEvol.length - 1;
-        return ctx.dataIndex === labelsEvol.length - 1;
-    };
-    /* Alternância top/bottom por dataset — colisão mínima mesmo com valores iguais */
-    var _dlAlign = function(ctx) {
-        /* Par → bottom, Ímpar → top: dois datasets no mesmo ponto ficam em lados opostos */
-        return ctx.datasetIndex % 2 === 0 ? "top" : "bottom";
-    };
-    /* Offset cresce por dataset para empurrar labels que ficam no mesmo lado */
-    var _dlOffset = function(ctx) {
-        return 5 + Math.floor(ctx.datasetIndex / 2) * 6;
-    };
-
-    compEvolucaoChart = _destroyChart(compEvolucaoChart);
-    var c2 = _sharpCanvas("chart-evolucao-tempo");
-    if (c2) {
-        compEvolucaoChart = new Chart(c2, {
-            type: "line",
-            data: { labels: labelsEvol, datasets: dsEvol },
-            options: {
-                responsive: false, maintainAspectRatio: false,
-                animation: { duration: 700, easing: "easeOutCubic", delay: 160 },
-                /* top maior para labels do valor 14 não serem cortados */
-                layout: { padding: { top: 48, right: 24, bottom: 8 } },
-                plugins: {
-                    legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 10 }, padding: 14 } },
-                    tooltip: tooltipPremium,
-                    datalabels: {
-                        display: _dlDisplay,
-                        anchor: "end",
-                        align: _dlAlign,
-                        offset: _dlOffset,
-                        formatter: function(v) {
-                            return (v !== null && v !== undefined) ? parseFloat(v).toFixed(1) : "";
-                        },
-                        font: { weight: "700", size: _dlFontSize },
-                        color: function(ctx) { return ctx.dataset.borderColor; },
-                        /* fundo branco garante leitura quando label cruza linha ou outra label */
-                        backgroundColor: "rgba(255,255,255,0.85)",
-                        borderRadius: 3,
-                        padding: { top: 2, bottom: 2, left: 4, right: 4 }
-                    }
-                },
-                scales: {
-                    y: {
-                        min: 0, max: 14,
-                        ticks: { stepSize: 1, precision: 0, font: { size: 10 } },
-                        grid: { color: "rgba(0,0,0,0.06)" }
-                    },
-                    x: { ticks: { font: { size: 10 } }, grid: { display: false } }
-                }
-            }
-        });
-    }
+    _evoCompDesenhar(turmas, evoComp, cores);
 
     /* ════════════════════════════════════════════════════════════
        HEATMAP: Distribuição por nível

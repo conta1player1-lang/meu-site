@@ -315,3 +315,8 @@ select:focus-visible,
 [data-theme="dark"] .evo-tip .down { color: #f87171; }
 [data-theme="dark"] .evo-tip { box-shadow: 0 10px 28px rgba(0, 0, 0, .5); }
 @media (prefers-reduced-motion: reduce) { .evo-tip { transition: opacity 1ms; } }
+
+/* Balão da evolução em Comparar Turmas: nome da turma no topo */
+.evo-tip-turma { display: flex; align-items: center; gap: 7px; margin-bottom: 7px; font-size: 12px; font-weight: 700; color: var(--texto-primario); }
+.evo-tip-turma i { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.evo-tip-turma span { max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
