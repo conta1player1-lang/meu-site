@@ -184,7 +184,7 @@
             if (localStorage.getItem(b) !== texto) return;   /* mudou durante o envio: o próximo cuida */
             if (ok) localStorage.removeItem(b + "_pend");
             if (F.chave !== b) return;
-            F.estado = ok ? "ok" : "pendente"; F.auto = ok; renderStatus();
+            F.estado = ok ? "ok" : "pendente"; F.auto = ok; renderTudo();
         }, 800);
     }
     function salvar() {
@@ -378,8 +378,17 @@
         renderDias();
         renderFolha();
         renderStatus();
+        if (window.freqFaltas && c.turma) freqFaltas({ id: idTurma(c), turma: c.turma, periodo: c.periodo, ano: c.ano, alunos: c.alunos }, ed, listaG(F.G), F.estado);
     }
-    function mudou() { salvar(); renderTudo(); }
+    /* tirar um dia que já tem faltas pede confirmação (o banco apaga as faltas dele) */
+    function mudou() {
+        var novo = F.G, L = listaG(novo), b = base(ctx()), antes = b ? lerDatas(b) : [];
+        var n = window.freqFaltasEm ? freqFaltasEm(antes.filter(function (k) { return L.indexOf(k) < 0; })) : 0;
+        var ok = function () { F.G = novo; salvar(); renderTudo(); };
+        if (!n) return ok();
+        F.G = inferir(antes); renderTudo();
+        mostrarModalConfirmacao("Há faltas nesses dias", "Essa mudança apaga <b>" + n + " falta(s)</b> já lançada(s). Continuar?", ok);
+    }
     function aplicarSub(sub) {
         F.sub = sub;
         Array.prototype.forEach.call(document.querySelectorAll("#fq-tabs .fq-tab"), function (b) { b.classList.toggle("on", b.getAttribute("data-sub") === sub); });

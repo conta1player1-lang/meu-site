@@ -676,3 +676,25 @@
     .freq-info-grid { grid-template-columns: repeat(5, 1fr) !important; }
     .freq-info-card { padding: 6px 8px !important; }
 }
+
+/* ── Lançar faltas ── */
+.ff-topo{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.ff-rola{overflow:auto}
+#aba-frequencia .ff-tab{border-collapse:separate;border-spacing:0;font-size:13px}
+#aba-frequencia .ff-tab th,#aba-frequencia .ff-tab td{padding:4px 6px!important;border-bottom:1px solid var(--border,#e2e8f0)!important;white-space:nowrap;text-align:center}
+#aba-frequencia .ff-tab .c1,#aba-frequencia .ff-tab .c2,#aba-frequencia .ff-tab .c3{position:sticky;z-index:1;background:var(--card-bg,#fff)!important;color:var(--text-main,#1e293b)!important}
+#aba-frequencia .ff-tab .c1{left:0;width:170px;min-width:170px;max-width:170px;overflow:hidden;text-overflow:ellipsis;text-align:left}
+#aba-frequencia .ff-tab .c2{left:170px;width:56px;min-width:56px;max-width:56px}
+#aba-frequencia .ff-tab .c3{left:226px;width:52px;min-width:52px;max-width:52px}
+#aba-frequencia .ff-tab .res{text-align:left}
+.ff-cel{width:30px;height:30px;border:1px solid #cbd5e1;border-radius:6px;background:transparent;font-weight:700;cursor:pointer}
+.ff-cel:disabled,.ff-op:disabled{opacity:.45;cursor:default}
+.ff-cel.F,.ff-op.on.F{background:#dc2626;color:#fff;border-color:#dc2626}
+.ff-cel.J,.ff-op.on.J,.ff-barra .j{background:repeating-linear-gradient(45deg,#fbbf24 0 4px,#fde68a 4px 8px);color:#451a03}
+.ff-barra{display:inline-flex;width:80px;height:10px;background:#e2e8f0;border-radius:5px;overflow:hidden}
+.ff-barra .s{background:#dc2626}
+.ff-selo{background:#fef3c7;color:#92400e;border-radius:6px;padding:2px 6px;font-size:11px}
+.ff-selo.alto{background:#fee2e2;color:#991b1b}
+.ff-al{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--border,#e2e8f0)}
+.ff-op{padding:10px 12px;border:1px solid #cbd5e1;background:transparent;color:inherit;border-radius:8px;font-weight:600;cursor:pointer}
+.ff-op.on.P{background:#16a34a;color:#fff;border-color:#16a34a}

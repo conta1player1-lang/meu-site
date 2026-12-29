@@ -842,6 +842,13 @@ async function sbDeletarLancamentosPeriodo(nomeAluno, nomeTurma, periodo) {
             .eq("matricula_id", matriculaId)
             .eq("periodo", periodo);
 
+        /* Faltas do período removido (Diagnóstico e 1º bimestre dividem as mesmas) */
+        var perF = periodo === "DIAG" ? "1BIM" : periodo, resta = { count: 0 };
+        if (perF === "1BIM") resta = await window.sbClient.from("lancamentos")
+            .select("id", { count: "exact", head: true }).eq("matricula_id", matriculaId).in("periodo", ["DIAG", "1BIM"]);
+        if (!resta.error && !resta.count) await window.sbClient.from("frequencia_faltas")
+            .delete().eq("matricula_id", matriculaId).eq("periodo", perF);
+
         /* Verifica se ainda há lançamentos nesta matrícula */
         var lancsRest = await window.sbClient.from("lancamentos")
             .select("id", { count: "exact", head: true })
@@ -1812,4 +1819,26 @@ async function sbSalvarDiasLetivos(turmaId, periodo, datas) {
         if (datas.length) q = q.not("data", "in", "(" + datas.join(",") + ")");
         return !(await q).error;
     } catch (e) { return false; }
+}
+
+/* ── FREQUÊNCIA: faltas ── */
+async function sbBuscarFaltas(turmaId, periodo) {
+    if (!window.sbClient) return null;
+    try {
+        var r = await window.sbClient.from("frequencia_faltas")
+            .select("data,justificada,matriculas!inner(turma_id,alunos(nome))")
+            .eq("periodo", periodo).eq("matriculas.turma_id", turmaId).range(0, 999);
+        return r.error ? null : r.data;
+    } catch (e) { return null; }
+}
+/* estado: "F" falta, "J" justificada, "" presente. "recusado" = a data não é dia letivo */
+async function sbSalvarFalta(matriculaId, data, estado) {
+    if (!window.sbClient) return "erro";
+    try {
+        var t = window.sbClient.from("frequencia_faltas");
+        var r = estado
+            ? await t.upsert({ matricula_id: matriculaId, data: data, justificada: estado === "J" }, { onConflict: "matricula_id,data" })
+            : await t.delete().eq("matricula_id", matriculaId).eq("data", data);
+        return !r.error ? "ok" : r.error.code === "P0001" ? "recusado" : "erro";
+    } catch (e) { return "erro"; }
 }
