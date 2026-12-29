@@ -1790,3 +1790,26 @@ async function sbMsgObterPadrao() {
         return r.data || null;
     } catch(e) { console.warn("[msg] Erro ao buscar padrão:", e.message); return null; }
 }
+/* ── FREQUÊNCIA: dias letivos ── */
+async function sbBuscarDiasLetivos(turmaId, periodo) {
+    if (!window.sbClient) return null;
+    try {
+        var r = await window.sbClient.from("frequencia_dias_letivos").select("data")
+            .eq("turma_id", turmaId).eq("periodo", periodo).order("data");
+        return r.error ? null : r.data.map(function (x) { return x.data; });
+    } catch (e) { return null; }
+}
+/* Grava a lista e só depois apaga os dias que saíram dela */
+async function sbSalvarDiasLetivos(turmaId, periodo, datas) {
+    if (!window.sbClient) return false;
+    try {
+        var tab = function () { return window.sbClient.from("frequencia_dias_letivos"); };
+        if (datas.length) {
+            var up = await tab().upsert(datas.map(function (d) { return { turma_id: turmaId, periodo: periodo, data: d }; }), { onConflict: "turma_id,data" });
+            if (up.error) return false;
+        }
+        var q = tab().delete().eq("turma_id", turmaId).eq("periodo", periodo);
+        if (datas.length) q = q.not("data", "in", "(" + datas.join(",") + ")");
+        return !(await q).error;
+    } catch (e) { return false; }
+}

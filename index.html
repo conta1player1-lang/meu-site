@@ -195,6 +195,9 @@
                     <button class="nav-item" id="btn-rotinas" onclick="trocarAba('rotinas', event)">
                         <i class="fas fa-calendar-week"></i> <span class="nav-text">Rotinas</span>
                     </button>
+                    <button class="nav-item" id="btn-frequencia" onclick="trocarAba('frequencia', event)">
+                        <i class="fas fa-calendar-check"></i> <span class="nav-text">Frequência</span>
+                    </button>
 
                     <div class="sb-nav-divider"></div>
 
@@ -493,6 +496,73 @@
 
                         </div><!-- /rot-main -->
                     </div><!-- /rot-layout -->
+                </main>
+
+                <!-- ═══════════════════════════════════════════════════════
+                     ABA: FREQUÊNCIA  (Ctrl+Shift+F também leva para cá)
+                     Lógica em frequencia.js · estilo em frequencia.css
+                ═══════════════════════════════════════════════════════ -->
+                <main id="aba-frequencia" class="content-body">
+                    <div class="fq-wrap">
+                        <div class="fq-top">
+                            <h2 class="fq-titulo"><i class="fas fa-calendar-check"></i> Frequência</h2>
+                            <p class="fq-sub" id="fq-sub"></p>
+                        </div>
+
+                        <div class="fq-tabs" id="fq-tabs">
+                            <button type="button" class="fq-tab on" data-sub="dias"><i class="fas fa-calendar-alt"></i> Dias letivos</button>
+                            <button type="button" class="fq-tab" data-sub="imprimir"><i class="fas fa-print"></i> Imprimir</button>
+                        </div>
+
+                        <div class="fq-ro" id="fq-ro" style="display:none;"><i class="fas fa-lock"></i><span id="fq-ro-txt"></span></div>
+
+                        <!-- DIAS LETIVOS -->
+                        <section class="fq-sec on" id="fq-sec-dias">
+                            <div class="fq-duas">
+                                <div class="fq-card">
+                                    <h3 class="fq-h3">1. Período</h3>
+                                    <div class="fq-r2">
+                                        <div class="fq-fld"><label class="fq-l" for="fq-ini">Início</label><input class="fq-dt" type="date" id="fq-ini"></div>
+                                        <div class="fq-fld"><label class="fq-l" for="fq-fim">Fim</label><input class="fq-dt" type="date" id="fq-fim"></div>
+                                    </div>
+                                    <h3 class="fq-h3" style="margin-top:18px;">2. Dias da semana em que você dá aula</h3>
+                                    <div class="fq-chips" id="fq-wd"></div>
+                                    <div class="fq-aviso" id="fq-aviso" style="display:none;"></div>
+                                    <div class="fq-leg"><span><i class="fq-sw"></i>Dia letivo</span><span id="fq-dica">Para tirar um feriado ou um dia sem aula, clique nele no calendário</span></div>
+                                    <div class="fq-cals" id="fq-cals"></div>
+                                </div>
+                                <div class="fq-card">
+                                    <h3 class="fq-h3">Resultado</h3>
+                                    <div class="fq-big" id="fq-tot">0</div>
+                                    <div class="fq-nota" id="fq-totl">dias letivos</div>
+                                    <p class="fq-eq" id="fq-eq"></p>
+                                    <h3 class="fq-h3">Por mês</h3>
+                                    <div id="fq-pm"></div>
+                                    <h3 class="fq-h3" style="margin-top:14px;">Por dia da semana</h3>
+                                    <div class="fq-chips" id="fq-ps"></div>
+                                    <div class="fq-acoes">
+                                        <button type="button" class="fq-btn pri" id="fq-ver"><i class="fas fa-print"></i> Ver folha de chamada</button>
+                                        <button type="button" class="fq-btn danger fq-ed" id="fq-limpar"><i class="fas fa-trash"></i> Limpar período</button>
+                                    </div>
+                                    <p class="fq-nota" id="fq-salvo">Salvo automaticamente neste aparelho.</p>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- IMPRIMIR -->
+                        <section class="fq-sec" id="fq-sec-imprimir">
+                            <div class="fq-card fq-barra">
+                                <div class="fq-nota" id="fq-info-folha" style="margin:0;"></div>
+                                <div class="fq-acoes-h">
+                                    <button type="button" class="fq-btn fq-ed" id="fq-xmais" title="Adiciona uma coluna em branco, sem data"><i class="fas fa-plus"></i> Coluna extra</button>
+                                    <button type="button" class="fq-btn fq-ed" id="fq-xmenos" title="Remove a última coluna extra"><i class="fas fa-minus"></i></button>
+                                    <button type="button" class="fq-btn pri" id="fq-imprimir"><i class="fas fa-print"></i> Imprimir</button>
+                                </div>
+                            </div>
+                            <div class="fq-folha" id="fq-folha"></div>
+                        </section>
+                    </div>
+                    <div class="freq-toast" id="freq-toast"></div>
                 </main>
 
                 <!-- MODAL: Visualizar rotina -->
@@ -1746,136 +1816,7 @@
 
     <script src="frequencia.js"></script>
     <script src="efeitos.js"></script>
-    <!-- ══════════════════════════════════════════════════════
-         MÓDULO FREQUÊNCIA — Ctrl+Shift+F
-         Isolado do sistema. Sempre tema claro.
-    ══════════════════════════════════════════════════════ -->
-    <div id="modal-frequencia" role="dialog" aria-modal="true" aria-label="Frequência da Turma">
-
-        <div class="freq-container">
-
-            <!-- CABEÇALHO AZUL -->
-            <div class="freq-header">
-                <div class="freq-header-left">
-                    <div class="freq-header-icon">
-                        <i class="fas fa-calendar-check" style="color:#1e40af;font-size:20px;"></i>
-                    </div>
-                    <div>
-                        <div class="freq-header-title">FREQUÊNCIA DA TURMA</div>
-                        <div class="freq-header-sub">Registro diário de presença</div>
-                    </div>
-                </div>
-                <div class="freq-header-actions">
-                    <button class="freq-btn-header" onclick="freqMudarAba('config')" title="Configurar dias letivos">
-                        <i class="fas fa-calendar-alt"></i> CONFIGURAR DIAS
-                    </button>
-                    <button class="freq-btn-header" onclick="freqImprimir()" title="Imprimir frequência">
-                        <i class="fas fa-print"></i> IMPRIMIR
-                    </button>
-                    <button class="freq-btn-header freq-btn-fechar" onclick="fecharFrequencia()" title="Fechar (ESC)">
-                        <i class="fas fa-times"></i>
-                    </button>
-                </div>
-            </div>
-
-            <!-- CARDS INFORMATIVOS -->
-            <div class="freq-info-grid">
-                <div class="freq-info-card">
-                    <div class="freq-info-icon escola"><i class="fas fa-school"></i></div>
-                    <div>
-                        <div class="freq-info-label">Escola</div>
-                        <div class="freq-info-val freq-editavel" id="freq-val-escola" contenteditable="true" spellcheck="false" title="Clique para editar">—</div>
-                    </div>
-                </div>
-                <div class="freq-info-card">
-                    <div class="freq-info-icon prof"><i class="fas fa-user-tie"></i></div>
-                    <div>
-                        <div class="freq-info-label">Professor(a)</div>
-                        <div class="freq-info-val freq-editavel" id="freq-val-prof" contenteditable="true" spellcheck="false" title="Clique para editar">—</div>
-                    </div>
-                </div>
-                <div class="freq-info-card">
-                    <div class="freq-info-icon turma"><i class="fas fa-users"></i></div>
-                    <div>
-                        <div class="freq-info-label">Turma</div>
-                        <div class="freq-info-val freq-editavel" id="freq-val-turma" contenteditable="true" spellcheck="false" title="Clique para editar">—</div>
-                    </div>
-                </div>
-                <div class="freq-info-card">
-                    <div class="freq-info-icon periodo"><i class="fas fa-calendar-week"></i></div>
-                    <div>
-                        <div class="freq-info-label">Período</div>
-                        <div class="freq-info-val freq-editavel" id="freq-val-periodo" contenteditable="true" spellcheck="false" title="Clique para editar">—</div>
-                    </div>
-                </div>
-                <div class="freq-info-card">
-                    <div class="freq-info-icon dias"><i class="fas fa-sun"></i></div>
-                    <div>
-                        <div class="freq-info-label">Dias Letivos</div>
-                        <div class="freq-info-val" id="freq-val-dias">0 dias</div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ABAS -->
-            <div class="freq-tabs">
-                <button class="freq-tab ativa" data-aba="frequencia" onclick="freqMudarAba('frequencia')">
-                    <i class="fas fa-table"></i> FREQUÊNCIA
-                </button>
-                <button class="freq-tab" data-aba="config" onclick="freqMudarAba('config')">
-                    <i class="fas fa-calendar-alt"></i> CONFIGURAR DIAS
-                </button>
-            </div>
-
-            <!-- ABA: FREQUÊNCIA -->
-            <div class="freq-aba ativa" data-aba="frequencia">
-                <div class="freq-table-wrap" id="freq-table-wrap">
-                    <div style="padding:40px;text-align:center;color:#94a3b8;font-size:13px;font-weight:600;">
-                        <i class="fas fa-calendar-alt" style="font-size:32px;margin-bottom:12px;display:block;opacity:.3;"></i>
-                        Configure os dias letivos na aba <strong>CONFIGURAR DIAS</strong> para gerar a folha de frequência.
-                    </div>
-                </div>
-            </div>
-
-            <!-- ABA: CONFIGURAR DIAS -->
-            <div class="freq-aba" data-aba="config">
-                <div class="freq-config-wrap">
-                    <div class="freq-config-titulo">Selecione os dias letivos</div>
-                    <div class="freq-config-sub">Clique nos dias de aula. Sábados e domingos são desabilitados automaticamente. As datas ficam salvas para esta turma e período.</div>
-                    <div class="freq-calendarios" id="freq-calendarios"></div>
-                    <div class="freq-config-footer">
-                        <div class="freq-dias-selecionados-info">
-                            <i class="fas fa-check-circle" style="color:#10b981;margin-right:6px;"></i>
-                            <span id="freq-total-dias">0 dias letivos selecionados</span>
-                        </div>
-                        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                            <button class="freq-btn" onclick="freqAdicionarColunaExtra()" title="Adiciona coluna em branco sem data">
-                                <i class="fas fa-plus"></i> Coluna extra
-                            </button>
-                            <button class="freq-btn" onclick="freqRemoverColunaExtra()" title="Remove última coluna extra" style="padding:10px 12px;">
-                                <i class="fas fa-minus"></i>
-                            </button>
-                            <button class="freq-btn danger" onclick="freqLimparDatas()">
-                                <i class="fas fa-trash"></i> Limpar tudo
-                            </button>
-                            <button class="freq-btn primary" onclick="freqMudarAba('frequencia')">
-                                <i class="fas fa-table"></i> Ver frequência
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-
-
-        </div><!-- /freq-container -->
-
-        <!-- Toast de feedback -->
-        <div class="freq-toast" id="freq-toast"></div>
-
-    </div><!-- /modal-frequencia -->
-
-    <script>
+        <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
                 navigator.serviceWorker.register('/sw.js').catch(function(){});

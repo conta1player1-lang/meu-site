@@ -415,7 +415,8 @@ function trocarAba(nome, event) {
         compararalunos: "aba-compararalunos",
         atividades:     "aba-atividades",
         configuracoes:  "aba-configuracoes",
-        rotinas:        "aba-rotinas"
+        rotinas:        "aba-rotinas",
+        frequencia:     "aba-frequencia"
     };
     var target = document.getElementById(mapa[nome]);
     if (target) target.classList.add("active");
@@ -424,6 +425,8 @@ function trocarAba(nome, event) {
     atualizarBotoesHeader(nome);
     /* Garante que loading órfão de troca rápida de aba seja cancelado */
     ocultarLoadingForcar();
+
+    if (nome === "frequencia" && typeof freqAbaAbriu === "function") freqAbaAbriu();
 
     if (nome === "relatorio") {
         mostrarLoadingLocal("aba-relatorio");
