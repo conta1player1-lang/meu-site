@@ -57,7 +57,7 @@
             if (v) { F++; if (v === "J") J++; maior = Math.max(maior, ++seg); if (data.getDay() % 6) semana[data.getDay() - 1]++; } else seg = 0;
         });
         function card(t, v, s) { return '<div class="fr-num"><span>' + t + "</span><b>" + v + "</b><small>" + s + "</small></div>"; }
-        var sit = a.p > 100 - u.L.presenca_bim ? ["alto", "Acima do limite"] : a.p >= u.L.conselho_pct ? ["medio", "Atenção"] : ["ok", "Regular"];
+        var sit = a.p > 100 - u.L.presenca_bim ? ["alto", "Acima do limite"] : a.p > 100 - u.L.atencao + 1e-9 ? ["medio", "Atenção"] : ["ok", "Regular"];
         var m = document.createElement("div");
         m.id = "fr-modal";
         m.innerHTML = '<div class="fr-painel"><div class="fr-cab"><div><h3>' + esc(a.n) + '</h3><span class="fr-selo ' + sit[0] + '">' + sit[1] + ' no bimestre</span></div><div><button type="button" class="fq-btn" data-acao="imp">Imprimir</button> <button type="button" class="fq-btn" data-acao="x">Fechar</button></div></div>' +
@@ -109,19 +109,26 @@
         var box = $("fr-box"), u = window.freqUltimo;
         var topo = document.createElement("div");
         topo.className = "fr-acoes";
-        topo.innerHTML = '<button type="button" class="fq-btn" data-rel="turma">Imprimir relatório da turma</button> <button type="button" class="fq-btn" data-rel="atencao">Imprimir alunos em atenção</button>';
+        topo.innerHTML = '<button type="button" class="fq-btn pri" data-rel="turma"><i class="fas fa-print"></i> Imprimir resultados</button> <button type="button" class="fq-btn" data-rel="atencao">Imprimir alunos em atenção</button>';
         box.prepend(topo);
         var comp = document.createElement("div");
         comp.id = "fr-turmas"; comp.className = "report-chart-card";
         box.querySelector(".table-container").before(comp);
         compararTurmas();
         box.onclick = function (e) {
-            var olho = e.target.closest("[data-olho]"), rel = e.target.getAttribute("data-rel");
+            var olho = e.target.closest("[data-olho]"), rel = (e.target.closest("[data-rel]") || e.target).getAttribute("data-rel");
             if (olho) abrirAluno(u.ordem[+olho.getAttribute("data-olho")]);
-            if (rel === "turma") imprimir("Relatório de frequência", '<div class="report-grid-new">' + copia(box.querySelector(".report-grid-new")) + '</div>' + copia(box.querySelector(".table-container")));
+            if (rel === "turma") {
+                var bloco = function (sel) { return copia(box.querySelector(sel)); };
+                var graf2 = function (id) { return '<div class="report-chart-card">' + copia($(id).closest(".report-chart-card")) + "</div>"; };
+                var escola = "";
+                try { escola = sysGetConfig().escola || ""; } catch (err) {}
+                imprimir("Resultados de frequência", (escola ? "<p><b>" + esc(escola) + "</b></p>" : "") + '<div class="report-grid-new">' + bloco(".report-grid-new") + "</div>" +
+                    bloco(".table-container") + '<div class="fr-dois">' + graf2("fr-g2") + graf2("fr-g3") + "</div>");
+            }
             if (rel === "atencao") {
                 var tab = box.querySelector(".table-container").cloneNode(true);
-                tab.querySelectorAll("tbody tr").forEach(function (tr) { if (!tr.querySelector(".fr-selo.alto, .fr-selo.medio") && !/Atenção|limite|seguidas/.test(tr.textContent)) tr.remove(); });
+                tab.querySelectorAll("tbody tr").forEach(function (tr) { if (!tr.querySelector(".fr-selo.alto, .fr-selo.medio")) tr.remove(); });
                 imprimir("Alunos em atenção", tab.querySelector("tbody tr") ? copia(tab) : "<p>Nenhum aluno em atenção neste período.</p>");
             }
         };

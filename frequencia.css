@@ -737,3 +737,5 @@
 /* responsivo.css clareia a 1ª coluna e empilha os indicadores: desfaz aqui */
 #fr-box table th:first-child,#freq-print-area .fr-imp table th:first-child{background:var(--primary,#1e40af)!important;color:#fff!important}
 @media print{body.freq-imprimindo #freq-print-area .fr-imp .report-grid-new{display:flex!important;flex-direction:row!important}body.freq-imprimindo #freq-print-area .fr-imp .card-info-new{flex:1}}
+@media print{body.freq-imprimindo #freq-print-area .fr-dois{display:flex;gap:10px;margin-top:10px;break-inside:avoid;page-break-inside:avoid}body.freq-imprimindo #freq-print-area .fr-dois>div{flex:1;min-width:0}body.freq-imprimindo #freq-print-area .fr-dois img{max-height:55mm;object-fit:contain}}
+@media print{body.freq-imprimindo #freq-print-area .fr-dois .report-chart-card{height:auto!important;max-height:none!important;padding-bottom:8px}}

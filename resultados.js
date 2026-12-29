@@ -9,7 +9,7 @@
     window.freqLimites = function () {
         var c = {};
         try { c = sysGetConfig().frequencia || {}; } catch (e) {}
-        return { conselho_pct: +c.limite_conselho_pct || 7.5, presenca_ano: +c.presenca_min_ano_pct || 75,
+        return { atencao: +c.presenca_min_atencao_pct || 90, conselho_pct: +c.limite_conselho_pct || 7.5, presenca_ano: +c.presenca_min_ano_pct || 75,
                  presenca_bim: +c.presenca_min_bimestre_pct || 75, dias_ano: +c.dias_letivos_ano_ref || 200 };
     };
 
@@ -40,16 +40,19 @@
         var T = datas.length, anoD = Math.max(dias.length, L.dias_ano);
         if (!T || !c.alunos.length) { $("fr-box").innerHTML = '<p class="fq-nota">Ainda não há dias letivos ou alunos para calcular neste período.</p>'; return; }
         var al = c.alunos.map(function (nome) {
-            var minhas = faltas.filter(function (f) { return norm(f.matriculas.alunos.nome) === norm(nome); });
+            var semanaAl = {}, minhas = faltas.filter(function (f) { return norm(f.matriculas.alunos.nome) === norm(nome); });
             var mapa = {}, seg = 0, max = 0;
             minhas.forEach(function (f) { if (f.periodo === c.periodo) mapa[f.data] = f.justificada ? "J" : "F"; });
             var F = 0, J = 0;
-            datas.forEach(function (k) { if (mapa[k]) { F++; if (mapa[k] === "J") J++; max = Math.max(max, ++seg); } else seg = 0; });
-            return { n: nome, F: F, J: J, max: max, p: F / T * 100, ano: minhas.length, anoP: minhas.length / anoD * 100 };
+            datas.forEach(function (k) { if (mapa[k]) { var w = new Date(k + "T12:00").getDay(); semanaAl[w] = (semanaAl[w] || 0) + 1; F++; if (mapa[k] === "J") J++; max = Math.max(max, ++seg); } else seg = 0; });
+            /* dia que se repete: 3 faltas ou mais e pelo menos metade das faltas dele */
+            var fixos = Object.keys(semanaAl).filter(function (w) { return semanaAl[w] >= 3 && semanaAl[w] * 2 >= F; })
+                .map(function (w) { return ["nos domingos", "nas segundas", "nas terças", "nas quartas", "nas quintas", "nas sextas", "nos sábados"][w]; });
+            return { fixos: fixos.join(" e "), n: nome, F: F, J: J, max: max, p: F / T * 100, ano: minhas.length, anoP: minhas.length / anoD * 100 };
         });
         var soma = function (k) { return al.reduce(function (s, a) { return s + a[k]; }, 0); };
         var lim = 100 - L.presenca_bim, acima = al.filter(function (a) { return a.p > lim; });
-        var atencao = al.filter(function (a) { return a.p >= L.conselho_pct && a.p <= lim; });
+        var atencao = al.filter(function (a) { return a.p > 100 - L.atencao + 1e-9 && a.p <= lim; });
         var F = soma("F"), J = soma("J");
         var media = al.reduce(function (s, a) { return s + 100 - a.p; }, 0) / al.length;
         var P = ["1BIM", "2BIM", "3BIM", "4BIM"], per = P.map(function (p) {
@@ -77,13 +80,14 @@
             '<div class="report-bottom-grid">' + grafico("Evolução da presença por bimestre (%)", "fr-g1") + grafico("Situação da turma (%)", "fr-g2") + "</div>" +
             '<div class="report-bottom-grid">' + grafico("Faltas por bimestre", "fr-g3") + grafico("Faltas por dia da semana no período", "fr-g4") + "</div>" +
             '<div class="table-container" style="margin-top:12px;"><table style="width:100%;"><thead><tr style="background:var(--primary);">' +
-            th("Aluno", 1) + th("Faltas") + th("Justificadas") + th("Presença") + th("Situação") + th("Observação", 1) + '<th class="fr-olho-col" style="color:#fff;font-size:10px;">Ver</th></tr></thead><tbody>' +
+            th("Aluno", 1) + th("Total de faltas") + th("Justificadas (já no total)") + th("Presença") + th("Situação") + th("Observação", 1) + '<th class="fr-olho-col" style="color:#fff;font-size:10px;">Ver</th></tr></thead><tbody>' +
             ordem.map(function (a, i) {
                 var obs = [];
+                if (a.fixos && a.p > 100 - L.atencao + 1e-9) obs.push("Faltas frequentes " + a.fixos + ".");
                 if (a.max >= 3) obs.push(a.max + " faltas seguidas.");
                 if (a.anoP > 100 - L.presenca_ano) obs.push("Acima do limite no ano.");
                 else if (a.anoP >= L.conselho_pct) obs.push("Atenção: atingiu " + num(a.anoP) + "% de faltas no ano. Sugestão: confirmar com a escola/Conselho Tutelar.");
-                var sit = a.p > lim ? ["alto", "Acima do limite"] : a.p >= L.conselho_pct ? ["medio", "Atenção"] : ["ok", "Regular"];
+                var sit = a.p > lim ? ["alto", "Acima do limite"] : a.p > 100 - L.atencao + 1e-9 ? ["medio", "Atenção"] : ["ok", "Regular"];
                 return "<tr>" + td("<b>" + esc(a.n) + "</b>", 1) + td(a.F) + td(a.J) + td("<b>" + num(100 - a.p) + "%</b>") +
                     td('<span class="fr-selo ' + sit[0] + '">' + sit[1] + "</span>") + td(obs.join(" "), 1) + '<td class="fr-olho-col" style="text-align:center;"><button type="button" class="fr-olho" title="Ver painel do aluno" data-olho="' + i + '"><i class="fas fa-eye"></i> Ver</button></td></tr>';
             }).join("") + "</tbody></table></div>";
@@ -93,7 +97,7 @@
             h = '<p class="fr-aviso">Há faltas ainda não enviadas. Elas não entram nesta conta.</p>' + h;
         if (typeof isAdmin === "function" && isAdmin()) {
             h += '<details class="fr-cfg"><summary>Limites (só administrador, valem para a escola toda)</summary>' +
-                [["limite_conselho_pct", "Atenção a partir de (% de faltas)", L.conselho_pct], ["presenca_min_bimestre_pct", "Presença mínima no bimestre (%)", L.presenca_bim],
+                [["presenca_min_atencao_pct", "Atenção: presença no período abaixo de (%)", L.atencao], ["limite_conselho_pct", "Alerta do ano a partir de (% de faltas)", L.conselho_pct], ["presenca_min_bimestre_pct", "Presença mínima no bimestre (%)", L.presenca_bim],
                  ["presenca_min_ano_pct", "Presença mínima no ano (%)", L.presenca_ano], ["dias_letivos_ano_ref", "Dias letivos no ano", L.dias_ano]].map(function (x) {
                     return '<label>' + x[1] + ' <input class="fq-dt" type="number" step="0.5" min="1" max="' + (x[0].indexOf("dias") === 0 ? 366 : 100) + '" name="' + x[0] + '" value="' + x[2] + '"></label>';
                 }).join("") + '<button type="button" class="fq-btn pri" id="fr-salvar">Salvar limites</button></details>';
