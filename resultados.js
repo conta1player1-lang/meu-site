@@ -22,6 +22,7 @@
             if (r.data.length < 1000) return out;
         }
     }
+    window.freqTodas = todas;
     async function mostrar() {
         var box = $("fr-box"), c = C, minha = ++vez;
         if (!c || !$("fq-sec-resultados").classList.contains("on")) return;
@@ -76,15 +77,15 @@
             '<div class="report-bottom-grid">' + grafico("Evolução da presença por bimestre (%)", "fr-g1") + grafico("Situação da turma (%)", "fr-g2") + "</div>" +
             '<div class="report-bottom-grid">' + grafico("Faltas por bimestre", "fr-g3") + grafico("Faltas por dia da semana no período", "fr-g4") + "</div>" +
             '<div class="table-container" style="margin-top:12px;"><table style="width:100%;"><thead><tr style="background:var(--primary);">' +
-            th("Aluno", 1) + th("Faltas") + th("Justificadas") + th("Presença") + th("Situação") + th("Observação", 1) + "</tr></thead><tbody>" +
-            ordem.map(function (a) {
+            th("Aluno", 1) + th("Faltas") + th("Justificadas") + th("Presença") + th("Situação") + th("Observação", 1) + '<th class="fr-olho-col" style="color:#fff;font-size:10px;">Ver</th></tr></thead><tbody>' +
+            ordem.map(function (a, i) {
                 var obs = [];
                 if (a.max >= 3) obs.push(a.max + " faltas seguidas.");
                 if (a.anoP > 100 - L.presenca_ano) obs.push("Acima do limite no ano.");
                 else if (a.anoP >= L.conselho_pct) obs.push("Atenção: atingiu " + num(a.anoP) + "% de faltas no ano. Sugestão: confirmar com a escola/Conselho Tutelar.");
                 var sit = a.p > lim ? ["alto", "Acima do limite"] : a.p >= L.conselho_pct ? ["medio", "Atenção"] : ["ok", "Regular"];
                 return "<tr>" + td("<b>" + esc(a.n) + "</b>", 1) + td(a.F) + td(a.J) + td("<b>" + num(100 - a.p) + "%</b>") +
-                    td('<span class="fr-selo ' + sit[0] + '">' + sit[1] + "</span>") + td(obs.join(" "), 1) + "</tr>";
+                    td('<span class="fr-selo ' + sit[0] + '">' + sit[1] + "</span>") + td(obs.join(" "), 1) + '<td class="fr-olho-col" style="text-align:center;"><button type="button" class="fr-olho" title="Ver painel do aluno" data-olho="' + i + '"><i class="fas fa-eye"></i> Ver</button></td></tr>';
             }).join("") + "</tbody></table></div>";
         var n = al.length, pct = function (q) { return Math.round(q / n * 100); };
         var dados = { per: per, semana: semana, sit: [pct(n - atencao.length - acima.length), pct(atencao.length), pct(acima.length)] };
@@ -99,6 +100,8 @@
         }
         $("fr-box").innerHTML = h;
         graficos(dados);
+        window.freqUltimo = { c: c, L: L, ordem: ordem, dias: dias, faltas: faltas };
+        if (window.freqExtras) freqExtras();
     }
 
     var feitos = [];

@@ -710,3 +710,30 @@
 .fr-selo.medio{background:#facc15;color:#111827}
 .fr-selo.alto{background:#dc2626;color:#fff}
 #fr-box .report-chart-card{height:auto!important;max-height:none!important;min-height:0!important;padding-bottom:12px;min-width:0}
+
+/* ── Painel do aluno e relatórios ── */
+.fr-acoes{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-bottom:10px}
+#fr-turmas{margin-top:12px}
+.fr-olho{border:1px solid #cbd5e1;background:transparent;color:var(--primary,#1e40af);border-radius:6px;padding:4px 10px;cursor:pointer}
+#fr-modal{position:fixed;inset:0;z-index:900;background:rgba(15,23,42,.55);overflow:auto;padding:16px}
+.fr-painel{max-width:900px;margin:0 auto;background:var(--card-bg,#fff);color:var(--text-main,#1e293b);border-radius:12px;padding:20px}
+.fr-cab{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.fr-cab h3{margin:0 0 6px;font-size:20px}
+.fr-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.fr-num{border:1px solid var(--border,#e2e8f0);border-radius:10px;padding:10px 12px}
+.fr-num span,.fr-num small{display:block;font-size:11px;color:#64748b}
+.fr-num b{font-size:24px}
+.fr-meses{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;margin-bottom:16px;font-size:12px}
+.fr-meses>div>div{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:6px}
+.fr-dia{display:inline-block;min-width:14px;min-height:14px;line-height:24px;text-align:center;border-radius:5px;border:1px solid #cbd5e1;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.fr-dia.P{background:#16a34a;border-color:#16a34a;color:#fff}
+.fr-dia.F{background:#dc2626;border-color:#dc2626;color:#fff}
+.fr-dia.J{background:#facc15;border-color:#facc15;color:#111827}
+.fr-leg{font-size:12px}.fr-leg .fr-dia{width:14px;height:14px;vertical-align:middle;margin:0 4px 0 10px}
+.fr-par{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.fr-par>div{min-width:0}
+@media print{.fr-imp{color:#111;font-size:11px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.fr-imp h2{margin:0}.fr-imp .fr-dia{line-height:16px}.fr-imp .fr-meses{grid-template-columns:repeat(6,1fr)}.fr-imp .fr-tela{height:auto}.fr-imp .fr-par{grid-template-columns:1fr 1fr}.fr-imp .report-grid-new{display:grid;grid-template-columns:repeat(4,1fr)}.fr-imp .icon-bg{display:none}}
+@media print{body.freq-imprimindo #freq-print-area .fr-imp .report-grid-new{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:8px}}
+/* responsivo.css clareia a 1ª coluna e empilha os indicadores: desfaz aqui */
+#fr-box table th:first-child,#freq-print-area .fr-imp table th:first-child{background:var(--primary,#1e40af)!important;color:#fff!important}
+@media print{body.freq-imprimindo #freq-print-area .fr-imp .report-grid-new{display:flex!important;flex-direction:row!important}body.freq-imprimindo #freq-print-area .fr-imp .card-info-new{flex:1}}
