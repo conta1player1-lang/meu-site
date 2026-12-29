@@ -79,8 +79,9 @@
             var num = function (x) { return String(Math.round(x * 10) / 10).replace(".", ","); };
             t = '<span class="ff-barra"><i class="s" style="width:' + (f - j) + '%"></i><i class="j" style="width:' + j + '%"></i></span> ' +
                 num(f) + "% · " + num(j) + "% just.";
-            if (r.F / r.T > 0.25) t += ' <b class="ff-selo alto">Acima do limite</b>';
-            else if (r.F / r.T >= 0.075) t += ' <b class="ff-selo">Atenção</b>';
+            var L = window.freqLimites ? freqLimites() : { conselho_pct: 7.5, presenca_bim: 75 };
+            if (r.F / r.T * 100 > 100 - L.presenca_bim) t += ' <b class="ff-selo alto">Acima do limite</b>';
+            else if (r.F / r.T * 100 >= L.conselho_pct) t += ' <b class="ff-selo">Atenção</b>';
         }
         if (r.max >= 3) t += " <small>" + r.max + " faltas seguidas</small>";
         if (Object.keys(fila).some(function (k) { return fila[k].m === m; })) t += " <small>" + (enviando ? "Enviando…" : "Não enviado") + "</small>";
