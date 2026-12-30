@@ -259,7 +259,7 @@
         ini.disabled = fim.disabled = !ed;
 
         $("fq-wd").innerHTML = [1,2,3,4,5,6,0].map(function (n) {
-            return '<button type="button" class="fq-wd' + (G.wd.indexOf(n) >= 0 ? " on" : "") + '" data-n="' + n + '"' + (ed ? "" : " disabled") + ">" + DIA_NOM[n] + "</button>";
+            return '<button type="button" class="fq-wd' + (G.wd.indexOf(n) >= 0 ? " on" : "") + '" data-n="' + n + '"' + (ed ? "" : " disabled") + ' title="' + DIA_NOM[n] + '" aria-label="' + DIA_NOM[n] + '">' + DIA_LET[n] + "</button>";
         }).join("");
 
         var invalido = G.ini && G.fim && G.fim < G.ini;
@@ -272,51 +272,44 @@
             }
         }
         $("fq-tot").textContent = D;
-        $("fq-totl").textContent = (D === 1 ? "dia letivo" : "dias letivos") + " em " + c.periodoLabel.toLowerCase();
+        $("fq-totl").textContent = D === 1 ? "dia letivo" : "dias letivos";
+        $("dl-per").textContent = c.periodoLabel.toLowerCase();
 
         if (invalido) $("fq-eq").textContent = "O fim precisa ser depois do início.";
-        else if (!G.ini || !G.fim) $("fq-eq").textContent = "Escolha o início e o fim do bimestre. O sistema conta os dias letivos para você.";
-        else $("fq-eq").innerHTML = "<b>" + b0 + "</b> dias de aula na semana, de " + br(G.ini) + " a " + br(G.fim) +
-            (rem ? "<br>− <b>" + rem + "</b> dia" + (rem === 1 ? "" : "s") + " que você desmarcou" : "") +
-            (add ? "<br>+ <b>" + add + "</b> dia" + (add === 1 ? "" : "s") + " que você acrescentou" : "") +
-            "<br>= <b>" + D + "</b> dias letivos";
-
-        var pm = {}, pw = {}, mx = 1;
-        L.forEach(function (k) {
-            var m = (+k.slice(5, 7) - 1) + "|" + k.slice(0, 4), w = dt(k).getDay();
-            pm[m] = (pm[m] || 0) + 1; pw[w] = (pw[w] || 0) + 1;
-        });
-        Object.keys(pm).forEach(function (m) { if (pm[m] > mx) mx = pm[m]; });
-        $("fq-pm").innerHTML = Object.keys(pm).map(function (m) {
-            return '<div class="fq-mb"><span>' + MES_ABR[+m.split("|")[0]] + '</span><i style="width:' + (pm[m] / mx * 100) + '%"></i><b>' + pm[m] + "</b></div>";
-        }).join("") || '<span class="fq-nota">—</span>';
-        $("fq-ps").innerHTML = [1,2,3,4,5,6,0].filter(function (w) { return pw[w]; }).map(function (w) {
-            return '<span class="fq-tag">' + DIA_ABR[w] + " · <b>" + pw[w] + "</b></span>";
-        }).join("") || '<span class="fq-nota">—</span>';
+        else if (!G.ini || !G.fim) $("fq-eq").textContent = "Escolha o início e o fim do bimestre.";
+        else {
+            var semanas = {};
+            L.forEach(function (k) { var x = dt(k); x.setDate(x.getDate() - x.getDay()); semanas[key(x)] = 1; });
+            var q = Object.keys(semanas).length;
+            $("fq-eq").textContent = q + (q === 1 ? " semana" : " semanas") +
+                (rem ? " · " + rem + (rem === 1 ? " dia retirado" : " dias retirados") : "") +
+                (add ? " · " + add + (add === 1 ? " acrescentado" : " acrescentados") : "");
+        }
 
         var fora = L.some(function (k) { return +k.slice(0, 4) !== +c.ano; });
         var av = $("fq-aviso");
         av.style.display = fora ? "block" : "none";
         if (fora) av.textContent = "Atenção: há datas fora de " + c.ano + ", o ano letivo selecionado.";
 
-        $("fq-dica").style.display = ed ? "" : "none";
+        $("fq-dica").style.visibility = ed ? "" : "hidden";
         $("fq-cals").innerHTML = htmlCalendarios(G, ed, invalido);
     }
     function htmlCalendarios(G, ed, invalido) {
         if (!G.ini || !G.fim || invalido) return '<p class="fq-nota">O calendário aparece quando você escolher o início e o fim.</p>';
         var h = "", d = new Date(dt(G.ini).getFullYear(), dt(G.ini).getMonth(), 1), fim = dt(G.fim);
         for (; d <= fim; d.setMonth(d.getMonth() + 1)) {
-            var y = d.getFullYear(), m = d.getMonth();
-            h += '<div><div class="fq-mn">' + MESES[m] + " " + y + '</div><div class="fq-cal">';
-            for (var i = 0; i < 7; i++) h += '<div class="h">' + DIA_LET[i] + "</div>";
+            var y = d.getFullYear(), m = d.getMonth(), total = 0, cel = "";
             var primeiro = new Date(y, m, 1).getDay(), n = new Date(y, m + 1, 0).getDate();
-            for (i = 0; i < primeiro; i++) h += "<div></div>";
+            var letivo = function (dia) { return dia >= 1 && dia <= n && aulaG(G, y + "-" + pad(m + 1) + "-" + pad(dia)); };
+            for (var i = 0; i < primeiro; i++) cel += "<div></div>";
             for (var q = 1; q <= n; q++) {
                 var k = y + "-" + pad(m + 1) + "-" + pad(q), w = new Date(y, m, q).getDay(), dentro = k >= G.ini && k <= G.fim;
                 var cls = aulaG(G, k) ? "on" : !dentro ? "fo" : (G.wd.indexOf(w) >= 0 ? "sa" : "fd");
-                h += '<div class="' + cls + '"' + (dentro && ed ? ' data-k="' + k + '"' : "") + ">" + q + "</div>";
+                if (cls === "on") { total++; if (w === 0 || !letivo(q - 1)) cls += " ini"; if (w === 6 || !letivo(q + 1)) cls += " fim"; }
+                cel += '<div class="' + cls + '"' + (dentro && ed ? ' data-k="' + k + '"' : "") + "><s>" + q + "</s></div>";
             }
-            h += "</div></div>";
+            h += '<div><div class="dl-mn"><b>' + MESES[m] + "</b><span>" + total + (total === 1 ? " dia" : " dias") + '</span></div><div class="dl-cal">' +
+                DIA_LET.map(function (x) { return "<em>" + x + "</em>"; }).join("") + cel + "</div></div>";
         }
         return h;
     }

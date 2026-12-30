@@ -802,3 +802,73 @@ body.freq-imprimindo #freq-print-area .fr-res .fr-dois img{max-height:45mm}
 @keyframes fqSurge{from{opacity:0}to{opacity:1}}
 @keyframes fqPulo{40%{transform:scale(1.05)}70%{transform:scale(.98)}}
 @keyframes fqToque{40%{transform:scale(1.22)}}
+
+/* ── Backup ── */
+#bk-card{margin-top:16px;padding:16px;border:1px solid var(--border,#e2e8f0);border-radius:12px}
+#bk-card[hidden]{display:none}
+#bk-card h3{margin:0 0 6px;font-size:15px}
+#bk-card p{font-size:13px;margin:6px 0}
+#bk-card .fq-envio{max-width:320px}
+[data-theme="dark"] #bk-card{border-color:#475569}
+
+/* ── Trava ── */
+.trava-linha{display:flex;justify-content:flex-end;margin-bottom:8px}
+.trava{display:inline-flex;align-items:center;gap:8px;background:none;border:0;padding:0;cursor:pointer;color:inherit;font:inherit}
+.trava b{font-size:12px;min-width:74px;text-align:left;color:#16a34a}
+.trava.on b{color:#e5432a}
+.trava .trilho{position:relative;width:88px;height:36px;border:3px solid #111827;border-radius:20px;box-sizing:border-box}
+.trava .bola{position:absolute;top:2px;left:2px;width:26px;height:26px;border-radius:50%;background:#16a34a;color:#fff;display:flex;align-items:center;justify-content:center;transform:translateX(52px);transition:transform .35s cubic-bezier(.34,1.45,.64,1),background-color .3s}
+.trava.on .bola{transform:none;background:#e5432a}
+.trava svg{width:17px;height:17px}
+.trava .arco{transform:translate(5px,-1.5px);transition:transform .3s .15s}
+.trava.on .arco{transform:none}
+.trava .setas{position:absolute;left:14px;top:2px;font-size:19px;font-weight:800;letter-spacing:1px;color:#b8bcc4;transform:scaleX(-1);transition:left .3s,transform .3s}
+.trava.on .setas{left:38px;transform:none}
+[data-theme="dark"] .trava .trilho{border-color:#e2e8f0}
+.travada{opacity:.72;transition:opacity .25s}
+.ff-topo .trava{margin-left:auto}
+.trava.treme .trilho{animation:treme .4s}
+@keyframes treme{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+@media (prefers-reduced-motion:reduce){.trava *{transition:none!important;animation:none!important}}
+@media print{.trava,.trava-linha{display:none!important}.travada{opacity:1}}
+@media screen{#fr-turmas .fr-tela{height:300px}}
+
+/* ── Dias letivos: painel + calendário ── */
+.dl{--f:#fff;--t:#0f172a;--m:#64748b;--q:#94a3b8;--o:#cbd5e1;--l:#e6e9ef;--faixa:#eef2ff;--ft:#1e3a8a;--sel:#0f172a;--selt:#fff;
+    display:grid;grid-template-columns:280px minmax(0,1fr);background:var(--f);color:var(--t);border:1px solid var(--l);border-radius:16px;box-shadow:0 12px 32px -14px rgba(15,23,42,.14);overflow:hidden;font-variant-numeric:tabular-nums}
+[data-theme="dark"] .dl{--f:var(--bg-card);--t:#f1f5f9;--m:#94a3b8;--q:#7c8aa0;--o:#475569;--l:#334155;--faixa:rgba(99,102,241,.22);--ft:#c7d2fe;--sel:#e2e8f0;--selt:#0f172a;box-shadow:none}
+.dl aside{display:flex;flex-direction:column;padding:26px 24px;border-right:1px solid var(--l)}
+.dl .dl-k{font-size:12px;font-weight:500;color:var(--m)}
+.dl h3{margin:3px 0 20px;font-size:19px;color:var(--t)!important;text-transform:capitalize}
+.dl-num{display:flex;align-items:baseline;gap:8px}.dl-num b{font-size:44px;font-weight:600;letter-spacing:-.04em;line-height:1}.dl-num span{font-size:13px;color:var(--m)}
+.dl-sub{margin:8px 0 22px;font-size:12px;color:var(--q)}
+.dl-datas{border:1px solid var(--l);border-radius:10px;margin:6px 0 18px}
+.dl-datas label{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;font-size:11px;color:var(--q)}
+.dl-datas label+label{border-top:1px solid var(--l)}
+.dl .dl-datas input{border:0;background:transparent;color:var(--t);font:600 13px inherit;font-family:inherit;padding:0;width:136px;color-scheme:light}
+[data-theme="dark"] .dl .dl-datas input{color-scheme:dark;background:transparent!important;border:0!important;color:var(--t)!important}
+.dl-semana{display:flex;gap:5px;margin:8px 0 18px}
+.dl .dl-semana .fq-wd{width:30px;height:30px;min-width:0;padding:0;border-radius:50%;border:1px solid var(--l);background:transparent;color:var(--q);font-size:12px;font-weight:600;cursor:pointer}
+.dl .dl-semana .fq-wd.on{background:var(--sel);border-color:var(--sel);color:var(--selt)}
+.dl-acoes{margin-top:auto;padding-top:14px}
+.dl .fq-envio{margin:0 0 8px;border-radius:10px;font-size:13px}
+.dl-bt{width:100%;padding:11px;border-radius:10px;border:1px solid var(--l);background:transparent;color:var(--t);font:600 13px inherit;cursor:pointer}
+.dl-link{display:block;margin:12px auto 0;background:none;border:0;color:var(--q);font-size:12px;cursor:pointer}
+.dl-link:hover{color:#dc2626}
+.dl-corpo{padding:26px 30px 16px;display:flex;flex-direction:column}
+.dl-meses{display:grid;grid-template-columns:repeat(auto-fit,minmax(236px,1fr));gap:28px 38px;align-content:start;flex:1}
+.dl-mn{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;font-size:14px}.dl-mn span{font-size:12px;color:var(--q)}
+.dl-cal{display:grid;grid-template-columns:repeat(7,1fr);row-gap:4px;text-align:center}
+.dl-cal em{font-style:normal;font-size:10px;font-weight:600;color:var(--o);padding-bottom:4px}
+.dl-cal div{height:31px;display:flex;align-items:center;justify-content:center;font-size:12.5px}
+.dl-cal s{text-decoration:none;width:29px;height:29px;line-height:29px;border-radius:50%;box-sizing:border-box}
+.dl-cal [data-k]{cursor:pointer}.dl-cal [data-k]:hover s{box-shadow:0 0 0 1.5px var(--m)}
+.dl-cal .on{background:var(--faixa);color:var(--ft);font-weight:600}
+.dl-cal .on.ini{border-radius:16px 0 0 16px;margin-left:3px}.dl-cal .on.fim{border-radius:0 16px 16px 0;margin-right:3px}.dl-cal .on.ini.fim{border-radius:16px}
+.dl-cal .sa s{border:1.5px solid #f87171;color:#ef4444;line-height:26px}
+.dl-cal .fo,.dl-cal .fd{color:var(--o)}
+.dl-leg{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:20px;padding-top:12px;border-top:1px solid var(--l);font-size:11.5px;color:var(--m)}
+.dl-leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px;box-sizing:border-box}
+.dl-leg .l1{background:#a5b4fc}.dl-leg .l2{border:1.5px solid #f87171}.dl-leg span:last-child{margin-left:auto}
+@media(max-width:860px){.dl{grid-template-columns:1fr}.dl aside{border-right:0;border-bottom:1px solid var(--l)}.dl-corpo{padding:20px 14px}}
+.dl .dl-semana .fq-wd{flex:0 0 30px;width:30px!important;height:30px!important;min-height:0!important}

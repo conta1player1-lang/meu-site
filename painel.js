@@ -190,8 +190,8 @@
     var parado = window.matchMedia("(prefers-reduced-motion: reduce)");
     Chart.register({ id: "freqAnima", beforeInit: function (g) {
         if (!/^fr-/.test(g.canvas.id)) return;
-        g.config.options.animation = parado.matches ? false : { duration: 700,
-            delay: function (c) { return c.type === "data" && c.mode === "default" ? c.dataIndex * 90 : 0; } };
+        g.config.options.animation = parado.matches ? false : { duration: 1400, easing: "easeOutQuart",
+            delay: function (c) { return c.type === "data" && c.mode === "default" ? c.dataIndex * 180 : 0; } };
     }, afterInit: function (g) {
         if (!/^fr-/.test(g.canvas.id) || parado.matches) return;
         var olho = new IntersectionObserver(function (v) {

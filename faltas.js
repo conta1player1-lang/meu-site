@@ -52,7 +52,7 @@
     }
 
     function marcar(nome, data, v) {
-        if (!S.ed || data > hoje()) return;
+        if (!S.ed || data > hoje() || (window.avTrava && avTrava.travado("freq"))) return;
         var n = norm(nome), m = S.mat[n];
         if (!m) return;
         var o = S.falt[n] = S.falt[n] || {};
@@ -121,11 +121,23 @@
         }
         var rola = box.querySelector(".ff-rola"), x = rola ? rola.scrollLeft : 0;
         box.innerHTML = h;
+        if (window.avTrava && S.ed) {
+            if (!S.trava) S.trava = avTrava.botao("freq", aplicarTrava);
+            box.querySelector(".ff-topo").appendChild(S.trava);
+            aplicarTrava();
+        }
         if (box.querySelector(".ff-rola")) box.querySelector(".ff-rola").scrollLeft = x;
         /* toque no quadradinho marcado; continua de onde estava se a tela redesenhar */
         var t = S.toque, passou = t ? Date.now() - t.quando : 999;
         var alvo = passou < 300 && box.querySelector(t.sel);
         if (alvo) { alvo.style.animationDelay = -passou + "ms"; alvo.classList.add("ff-toque"); }
+    }
+
+    /* sem redesenhar a tela, para a animação do cadeado não ser cortada */
+    function aplicarTrava() {
+        var sim = avTrava.travado("freq");
+        avTrava.pintar(S.trava, sim);
+        Array.prototype.forEach.call($("ff-box").querySelectorAll(".ff-tab, .ff-al"), function (el) { el.inert = sim; el.classList.toggle("travada", sim); });
     }
 
     /* chamada pela aba a cada atualização */
@@ -153,6 +165,7 @@
     tab.innerHTML = '<i class="fas fa-user-check"></i> Lançar faltas';
     document.querySelector('#fq-tabs [data-sub="imprimir"]').before(tab);
     sec.addEventListener("click", function (e) {
+        if (S.trava && !e.target.closest("button") && window.avTrava && avTrava.travado("freq")) { S.trava.classList.remove("treme"); void S.trava.offsetWidth; S.trava.classList.add("treme"); }
         var b = e.target.closest("button");
         if (!b) return;
         if (b.dataset.ir) return document.querySelector('#fq-tabs [data-sub="dias"]').click();

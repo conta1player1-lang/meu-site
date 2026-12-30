@@ -518,33 +518,29 @@
 
                         <!-- DIAS LETIVOS -->
                         <section class="fq-sec on" id="fq-sec-dias">
-                            <div class="fq-duas">
-                                <div class="fq-card">
-                                    <h3 class="fq-h3">1. Período</h3>
-                                    <div class="fq-r2">
-                                        <div class="fq-fld"><label class="fq-l" for="fq-ini">Início</label><input class="fq-dt" type="date" id="fq-ini"></div>
-                                        <div class="fq-fld"><label class="fq-l" for="fq-fim">Fim</label><input class="fq-dt" type="date" id="fq-fim"></div>
+                            <div class="dl">
+                                <aside>
+                                    <span class="dl-k">Calendário letivo</span>
+                                    <h3 id="dl-per"></h3>
+                                    <div class="dl-num"><b id="fq-tot">0</b><span id="fq-totl">dias letivos</span></div>
+                                    <p class="dl-sub" id="fq-eq"></p>
+                                    <span class="dl-k">Período</span>
+                                    <div class="dl-datas">
+                                        <label>Início<input type="date" id="fq-ini"></label>
+                                        <label>Fim<input type="date" id="fq-fim"></label>
                                     </div>
-                                    <h3 class="fq-h3" style="margin-top:18px;">2. Dias da semana em que você dá aula</h3>
-                                    <div class="fq-chips" id="fq-wd"></div>
+                                    <span class="dl-k">Dias de aula</span>
+                                    <div class="dl-semana" id="fq-wd"></div>
                                     <div class="fq-aviso" id="fq-aviso" style="display:none;"></div>
-                                    <div class="fq-leg"><span><i class="fq-sw"></i>Dia letivo</span><span id="fq-dica">Para tirar um feriado ou um dia sem aula, clique nele no calendário</span></div>
-                                    <div class="fq-cals" id="fq-cals"></div>
-                                </div>
-                                <div class="fq-card">
-                                    <h3 class="fq-h3">Resultado</h3>
-                                    <div class="fq-big" id="fq-tot">0</div>
-                                    <div class="fq-nota" id="fq-totl">dias letivos</div>
-                                    <p class="fq-eq" id="fq-eq"></p>
-                                    <h3 class="fq-h3">Por mês</h3>
-                                    <div id="fq-pm"></div>
-                                    <h3 class="fq-h3" style="margin-top:14px;">Por dia da semana</h3>
-                                    <div class="fq-chips" id="fq-ps"></div>
-                                    <div class="fq-acoes">
-                                        <button type="button" class="fq-btn pri" id="fq-ver"><i class="fas fa-print"></i> Ver folha de chamada</button>
-                                        <button type="button" class="fq-btn danger fq-ed" id="fq-limpar"><i class="fas fa-trash"></i> Limpar período</button>
+                                    <div class="dl-acoes">
+                                        <div id="fq-salvo"></div>
+                                        <button type="button" class="dl-bt" id="fq-ver">Ver folha de chamada</button>
+                                        <button type="button" class="dl-link fq-ed" id="fq-limpar">Limpar período</button>
                                     </div>
-                                    <p class="fq-nota" id="fq-salvo">Salvo automaticamente neste aparelho.</p>
+                                </aside>
+                                <div class="dl-corpo">
+                                    <div class="dl-meses" id="fq-cals"></div>
+                                    <div class="dl-leg"><span><i class="l1"></i>Dia letivo</span><span><i class="l2"></i>Feriado ou sem aula</span><span id="fq-dica">Clique em um dia para alterar</span></div>
                                 </div>
                             </div>
                         </section>
@@ -1819,6 +1815,8 @@
     <script src="resultados.js"></script>
     <script src="painel.js"></script>
     <script src="notas.js"></script>
+    <script src="backup.js"></script>
+    <script src="trava.js"></script>
     <script src="efeitos.js"></script>
         <script>
         if ('serviceWorker' in navigator) {
