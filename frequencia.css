@@ -767,3 +767,38 @@ body.freq-imprimindo #freq-print-area .fr-res table th,body.freq-imprimindo #fre
 body.freq-imprimindo #freq-print-area .fr-res .fr-selo{padding:1px 6px;min-width:80px;font-size:8.5px}
 body.freq-imprimindo #freq-print-area .fr-res .fr-dois img{max-height:45mm}
 }
+
+/* ── Anotações ── */
+#fr-box .table-container{margin-bottom:12px}
+.fr-nota[contenteditable]{min-width:180px;min-height:20px;margin-top:2px;padding:2px 6px;border:1px dashed #cbd5e1;border-radius:6px;cursor:text;white-space:normal;text-align:left}
+.fr-nota[contenteditable]:empty::before{content:attr(data-ph);color:#94a3b8}
+.fr-nota:focus{outline:2px solid var(--primary,#1e40af);border-color:transparent}
+.fr-nota-aviso{color:#d97706}
+[data-theme="dark"] .fr-nota[contenteditable]{border-color:#475569}
+@media print{.fr-imp .fr-nota{border:0!important;min-height:0!important;padding:0!important;font-style:italic}.fr-imp .fr-nota:empty,.fr-imp .fr-nota-aviso{display:none}}
+
+/* ── Botão de salvar os dias letivos ── */
+.fq-envio{position:relative;overflow:hidden;display:block;width:100%;margin-top:6px;padding:11px 14px;border-radius:8px;border:1px solid var(--primary,#1e40af);background:transparent;color:var(--primary,#1e40af);font-weight:700;cursor:pointer}
+.fq-envio[hidden]{display:none}
+.fq-envio:disabled{cursor:default;opacity:1}
+.fq-envio i{position:absolute;inset:0 auto 0 0;width:0;background:var(--primary,#1e40af);opacity:.28}
+.fq-envio span{position:relative}
+.fq-envio.indo i{width:92%;transition:width 1.6s cubic-bezier(.2,.7,.3,1)}
+.fq-envio.salvo{background:#16a34a;border-color:#16a34a;color:#fff}
+.fq-envio.erro{background:#dc2626;border-color:#dc2626;color:#fff}
+[data-theme="dark"] .fq-envio:not(.salvo):not(.erro){color:#93c5fd;border-color:#475569}
+
+/* ── Animações ── */
+@media screen and (prefers-reduced-motion:no-preference){
+#aba-frequencia .fq-sec.on{animation:fqEntra .22s ease-out}
+.fq-envio.pulo{animation:fqPulo .4s ease-out}
+.ff-toque{animation:fqToque .3s ease-out}
+#fr-modal{animation:fqSurge .2s ease-out}
+.fr-painel{animation:fqEntra .28s ease-out}
+.fr-meses>div{animation:fqEntra .3s ease-out both}
+.fr-meses>div:nth-child(1){animation-delay:145ms}.fr-meses>div:nth-child(2){animation-delay:190ms}.fr-meses>div:nth-child(3){animation-delay:235ms}.fr-meses>div:nth-child(4){animation-delay:280ms}.fr-meses>div:nth-child(5){animation-delay:325ms}.fr-meses>div:nth-child(6){animation-delay:370ms}.fr-meses>div:nth-child(7){animation-delay:415ms}.fr-meses>div:nth-child(8){animation-delay:460ms}.fr-meses>div:nth-child(9){animation-delay:505ms}.fr-meses>div:nth-child(10){animation-delay:550ms}.fr-meses>div:nth-child(11){animation-delay:595ms}.fr-meses>div:nth-child(12){animation-delay:640ms}
+}
+@keyframes fqEntra{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes fqSurge{from{opacity:0}to{opacity:1}}
+@keyframes fqPulo{40%{transform:scale(1.05)}70%{transform:scale(.98)}}
+@keyframes fqToque{40%{transform:scale(1.22)}}

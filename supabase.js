@@ -849,6 +849,9 @@ async function sbDeletarLancamentosPeriodo(nomeAluno, nomeTurma, periodo) {
         if (!resta.error && !resta.count) await window.sbClient.from("frequencia_faltas")
             .delete().eq("matricula_id", matriculaId).eq("periodo", perF);
 
+        if (!resta.error && !resta.count) await window.sbClient.from("frequencia_observacoes")
+            .delete().eq("matricula_id", matriculaId).eq("periodo", perF);
+
         /* Verifica se ainda há lançamentos nesta matrícula */
         var lancsRest = await window.sbClient.from("lancamentos")
             .select("id", { count: "exact", head: true })

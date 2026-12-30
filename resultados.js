@@ -26,7 +26,7 @@
     async function mostrar() {
         var box = $("fr-box"), c = C, minha = ++vez;
         if (!c || !$("fq-sec-resultados").classList.contains("on")) return;
-        if (!window.sbOnline) { box.innerHTML = '<p class="fq-nota">Os resultados precisam de internet.</p>'; return; }
+        if (!window.sbOnline) { box.innerHTML = '<p class="fq-nota">O resumo precisa de internet.</p>'; return; }
         try {
             var dias = await todas(function () { return window.sbClient.from("frequencia_dias_letivos").select("periodo,data").eq("turma_id", c.id).order("data"); });
             var faltas = await todas(function () { return window.sbClient.from("frequencia_faltas").select("periodo,data,justificada,matriculas!inner(turma_id,alunos(nome))").eq("matriculas.turma_id", c.id).order("id"); });
@@ -38,7 +38,7 @@
         var L = freqLimites(), d = new Date(), hoje = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
         var datas = dias.filter(function (x) { return x.periodo === c.periodo && x.data <= hoje; }).map(function (x) { return x.data; });
         var T = datas.length, anoD = Math.max(dias.length, L.dias_ano);
-        if (!T || !c.alunos.length) { $("fr-box").innerHTML = '<p class="fq-nota">Ainda não há dias letivos ou alunos para calcular neste período.</p>'; return; }
+        if (!T || !c.alunos.length) { $("fr-box").innerHTML = '<p class="fq-nota">Ainda não há dias letivos ou alunos para calcular neste período.</p>' + (T ? "" : '<button type="button" class="fq-btn pri" data-ir="dias">Salvar dias letivos</button>'); return; }
         /* dias de aula da semana: os que têm ao menos 1/4 das aulas do dia mais frequente */
         var aulas = [0, 0, 0, 0, 0, 0, 0];
         datas.forEach(function (k) { aulas[new Date(k + "T12:00").getDay()]++; });
@@ -106,7 +106,7 @@
                     td('<span class="fr-selo ' + sit[0] + '">' + sit[1] + "</span>") + td(obs.join(" "), 1) + '<td class="fr-olho-col" style="text-align:center;"><button type="button" class="fr-olho" title="Ver painel do aluno" data-olho="' + i + '"><i class="fas fa-eye"></i> Ver</button></td></tr>';
             }).join("") + "</tbody></table></div>";
         var n = al.length, pct = function (q) { return Math.round(q / n * 100); };
-        var dados = { per: per, semana: semana, colunas: colunas, sit: [pct(n - atencao.length - acima.length), pct(atencao.length), pct(acima.length)] };
+        var dados = { per: per, semana: semana, colunas: colunas, aulas: colunas.map(function (w) { return aulas[w]; }), sit: [pct(n - atencao.length - acima.length), pct(atencao.length), pct(acima.length)] };
         if (localStorage.getItem("av_freq_pend_v1") && localStorage.getItem("av_freq_pend_v1") !== "{}")
             h = '<p class="fr-aviso">Há faltas ainda não enviadas. Elas não entram nesta conta.</p>' + h;
         if (typeof isAdmin === "function" && isAdmin()) {
@@ -143,7 +143,11 @@
                 { label: "Justificadas", data: d.per.map(function (p) { return p.j; }), backgroundColor: "#facc15" }], inteiro, true, ""),
             criar("fr-g4", "bar", d.colunas.map(function (w, i) { var n = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"][w]; return d.semana[i] === null ? [n, "sem aula"] : n; }), [{ data: d.semana, backgroundColor: "#3b82f6", borderRadius: 6 }], inteiro, false, "")
         ];
+        var g4 = feitos[3];
+        g4.data.chamadas = d.aulas; g4.options.layout.padding.bottom = 18; g4.update();
     }
+    var abriu = window.freqAbaAbriu;
+    window.freqAbaAbriu = function () { abriu(); setTimeout(mostrar, 0); };
 
     async function salvarLimites() {
         if (!isAdmin() || !window.sbOnline) return;
@@ -169,7 +173,7 @@
     tab.innerHTML = '<i class="fas fa-chart-bar"></i> Resultados';
     document.querySelector('#fq-tabs [data-sub="imprimir"]').before(tab);
     $("fq-tabs").addEventListener("click", function (e) { if (e.target.closest('[data-sub="resultados"]')) setTimeout(mostrar, 0); });
-    sec.addEventListener("click", function (e) { if (e.target.id === "fr-salvar") salvarLimites(); });
+    sec.addEventListener("click", function (e) { if (e.target.id === "fr-salvar") salvarLimites(); if (e.target.getAttribute("data-ir")) document.querySelector('#fq-tabs [data-sub="dias"]').click(); });
     var original = window.freqFaltas;
     window.freqFaltas = function (c) {
         original.apply(null, arguments);

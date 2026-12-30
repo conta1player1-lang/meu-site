@@ -107,7 +107,7 @@
         ok.sort(function (a, b) { return b.p - a.p; });
         box.innerHTML = "<h4>Comparar turmas: presença média (" + ok.length + " de " + turmas.length + ' com dados)</h4><div class="fr-tela"><canvas id="fr-g5"></canvas></div>' +
             (sem.length ? '<p class="fq-nota">Sem dias letivos ou alunos: ' + esc(sem.join(", ")) + "</p>" : "");
-        barras("fr-g5", "bar", ok.map(function (x) { return x.n; }), [{ data: ok.map(function (x) { return x.p; }), borderRadius: 6,
+        barras("fr-g5", "bar", ok.map(function (x) { return x.n; }), [{ data: ok.map(function (x) { return x.p; }), borderRadius: 6, maxBarThickness: ok.length === 1 ? 90 : undefined,
             backgroundColor: ok.map(function (x) { return x.n === u.c.turma ? "#1e40af" : "#93c5fd"; }) }], { min: 0, max: 100 });
     }
 
@@ -116,11 +116,14 @@
         var box = $("fr-box"), u = window.freqUltimo;
         var topo = document.createElement("div");
         topo.className = "fr-acoes";
-        topo.innerHTML = '<button type="button" class="fq-btn pri" data-rel="turma"><i class="fas fa-print"></i> Imprimir resultados</button> <button type="button" class="fq-btn" data-rel="atencao">Imprimir alunos em atenção</button>';
+        topo.innerHTML = '<button type="button" class="fq-btn pri" data-rel="turma"><i class="fas fa-print"></i> Imprimir resumo</button> <button type="button" class="fq-btn" data-rel="atencao">Imprimir alunos em atenção</button>';
         box.prepend(topo);
         var comp = document.createElement("div");
         comp.id = "fr-turmas"; comp.className = "report-chart-card";
-        box.querySelector(".table-container").before(comp);
+        /* lista primeiro, gráficos depois */
+        box.querySelector(".report-grid-new").after(box.querySelector(".table-container"));
+        var grades = box.querySelectorAll(".report-bottom-grid");
+        grades[grades.length - 1].after(comp);
         compararTurmas();
         box.onclick = function (e) {
             var olho = e.target.closest("[data-olho]"), rel = (e.target.closest("[data-rel]") || e.target).getAttribute("data-rel");
@@ -134,7 +137,7 @@
                     var t = function (q) { return esc(k.querySelector(q).textContent); };
                     return "<div><span>" + t(".label-top") + "</span><b>" + t(".main-val") + "</b>" + (n === 1 ? "<small>" + t(".sub-val").split(" · ")[0] + "</small>" : "") + "</div>";
                 }).join("");
-                imprimir("Resultados de frequência", '<div class="fr-linha">' + linha + "</div>" + bloco(".table-container") +
+                imprimir("Resumo de frequência", '<div class="fr-linha">' + linha + "</div>" + bloco(".table-container") +
                     '<div class="fr-dois">' + graf2("fr-g2") + graf2("fr-g3") + "</div>" +
                     "<style>@page{size:A4 portrait;margin:10mm}</style>", escola);
             }
@@ -151,7 +154,13 @@
 (function () {
     if (typeof Chart === "undefined") return;
     var raiz = document.documentElement;
-    Chart.register({ id: "freqTema", beforeDatasetsDraw: function (g) {
+    Chart.register({ id: "freqTema", afterDraw: function (g) {
+        if (!g.data.chamadas) return;
+        var x = g.scales.x, cx = g.ctx;
+        cx.save(); cx.font = "10px sans-serif"; cx.fillStyle = "#94a3b8"; cx.textAlign = "center";
+        g.data.chamadas.forEach(function (n, i) { if (n) cx.fillText(n + (n === 1 ? " chamada" : " chamadas"), x.getPixelForValue(i), x.bottom + 12); });
+        cx.restore();
+    }, beforeDatasetsDraw: function (g) {
         if (!/^fr-/.test(g.canvas.id)) return;
         var x = g.scales.x, a = g.chartArea, cx = g.ctx;
         (g.data.labels || []).forEach(function (rotulo, i) {
@@ -173,4 +182,23 @@
     new MutationObserver(function () {
         Object.keys(Chart.instances).forEach(function (k) { var g = Chart.instances[k]; if (/^fr-/.test(g.canvas.id)) g.update("none"); });
     }).observe(raiz, { attributes: true, attributeFilter: ["data-theme"] });
+})();
+
+/* barras crescem uma depois da outra, quando o gráfico aparece na tela */
+(function () {
+    if (typeof Chart === "undefined" || !window.IntersectionObserver) return;
+    var parado = window.matchMedia("(prefers-reduced-motion: reduce)");
+    Chart.register({ id: "freqAnima", beforeInit: function (g) {
+        if (!/^fr-/.test(g.canvas.id)) return;
+        g.config.options.animation = parado.matches ? false : { duration: 700,
+            delay: function (c) { return c.type === "data" && c.mode === "default" ? c.dataIndex * 90 : 0; } };
+    }, afterInit: function (g) {
+        if (!/^fr-/.test(g.canvas.id) || parado.matches) return;
+        var olho = new IntersectionObserver(function (v) {
+            if (!v[0].isIntersecting) return;
+            olho.disconnect();
+            if (g.ctx) { g.reset(); g.update(); }
+        }, { threshold: 0.35 });
+        olho.observe(g.canvas);
+    } });
 })();

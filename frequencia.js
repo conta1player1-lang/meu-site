@@ -27,7 +27,7 @@
     var DIA_NOM = ["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"];
     var DIA_LET = ["D","S","T","Q","Q","S","S"];
 
-    var F = { sub: "dias", anteriorBtn: null, G: { ini: "", fim: "", wd: [1,2,3,4,5], man: {} }, extras: 0, ligado: false };
+    var F = { sub: "resultados", anteriorBtn: null, G: { ini: "", fim: "", wd: [1,2,3,4,5], man: {} }, extras: 0, ligado: false };
 
     /* ── utilidades ─────────────────────────────────────────────── */
     function $(id) { return document.getElementById(id); }
@@ -157,7 +157,7 @@
         G.man = G.man || {};
         F.G = G;
         F.extras = parseInt(localStorage.getItem(b + "_extras") || localStorage.getItem(chaveDatas(c) + "_extras") || "0", 10) || 0;
-        F.chave = b; F.auto = false; F.estado = "lendo";
+        F.chave = b; F.auto = false; F.estado = "lendo"; F.erro = false; F.anterior = "";
         buscar(c, b);
     }
     async function buscar(c, b) {
@@ -180,11 +180,12 @@
         F.estado = "enviando";
         _envio[b] = setTimeout(async function () {
             var texto = localStorage.getItem(b);
-            var ok = await sbSalvarDiasLetivos(id, per, lerDatas(b));
+            var ok = (await Promise.all([sbSalvarDiasLetivos(id, per, lerDatas(b)),
+                new Promise(function (f) { setTimeout(f, 700); })]))[0];   /* a barra precisa aparecer */
             if (localStorage.getItem(b) !== texto) return;   /* mudou durante o envio: o próximo cuida */
             if (ok) localStorage.removeItem(b + "_pend");
             if (F.chave !== b) return;
-            F.estado = ok ? "ok" : "pendente"; F.auto = ok; renderTudo();
+            F.estado = ok ? "ok" : "pendente"; F.auto = ok; F.erro = !ok; renderTudo();
         }, 800);
     }
     function salvar() {
@@ -199,17 +200,34 @@
         if (F.auto && window.sbOnline) enviar(c, b);
         else if (F.estado === "ok") F.estado = "pendente";
     }
+    /* o mesmo botão mostra a barra, o "salvo" e o erro */
     function renderStatus() {
         var el = $("fq-salvo");
         if (!el) return;
-        var txt = { lendo: "Procurando no sistema…", enviando: "Enviando…", ok: "Salvo no sistema.",
-                    offline: "Sem acesso ao banco: salvo só neste aparelho.", pendente: "Ainda não enviado ao sistema." }[F.estado] || "";
-        el.textContent = txt;
-        if (F.estado !== "pendente" || !podeEditar()) return;
-        var bt = document.createElement("button");
-        bt.type = "button"; bt.className = "fq-btn pri"; bt.textContent = "Enviar para o sistema";
-        bt.style.marginLeft = "8px"; bt.onclick = confirmarEnvio;
-        el.appendChild(bt);
+        var bt = el.querySelector(".fq-envio");
+        if (!bt) {
+            el.textContent = "";
+            bt = document.createElement("button");
+            bt.type = "button"; bt.innerHTML = "<i></i><span></span>";
+            el.appendChild(bt);
+        }
+        var e = F.estado, classe = "", texto = "", acao = null;
+        var tentar = function () { var c = ctx(), b = base(c); F.erro = false; salvar(); enviar(c, b); renderStatus(); };
+        if (e === "lendo") texto = "Procurando no sistema…";
+        else if (e === "enviando") { classe = "indo"; texto = "Salvando…"; }
+        else if (e === "ok" && (listaG(F.G).length || F.anterior === "enviando")) { classe = "salvo" + (F.anterior === "enviando" || F.anterior === "salvou" ? " pulo" : ""); texto = "✓ Salvo no sistema"; }
+        else if (e === "offline") { classe = "erro"; texto = "Erro: sem acesso ao banco. Não foi salvo no sistema"; }
+        else if (e === "pendente" && podeEditar()) {
+            if (F.erro) { classe = "erro"; texto = "Erro ao salvar. Tentar de novo"; acao = tentar; }
+            else { texto = "Enviar para o sistema"; acao = confirmarEnvio; }
+        }
+        bt.hidden = !texto;
+        var nova = "fq-envio " + classe;
+        if (bt.className.replace(" pulo", "") !== nova.replace(" pulo", "")) bt.className = nova;
+        bt.lastChild.textContent = texto;
+        bt.onclick = acao;
+        bt.disabled = !acao;
+        F.anterior = e === "ok" && F.anterior === "enviando" ? "salvou" : e;
     }
     function confirmarEnvio() {
         var c = ctx(), L = listaG(F.G), b = base(c);
@@ -391,7 +409,7 @@
     }
     function aplicarSub(sub) {
         F.sub = sub;
-        Array.prototype.forEach.call(document.querySelectorAll("#fq-tabs .fq-tab"), function (b) { b.classList.toggle("on", b.getAttribute("data-sub") === sub); });
+        Array.prototype.forEach.call(document.querySelectorAll("#fq-tabs .fq-tab"), function (b) { b.classList.toggle("on", b.getAttribute("data-sub") === (sub === "imprimir" ? "dias" : sub)); });
         Array.prototype.forEach.call(document.querySelectorAll("#aba-frequencia .fq-sec"), function (s) { s.classList.toggle("on", s.id === "fq-sec-" + sub); });
     }
     function negado() { toast(motivoSomenteLeitura().replace("Somente leitura: ", "")); }

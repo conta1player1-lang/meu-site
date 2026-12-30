@@ -3,6 +3,7 @@
     "use strict";
     var S = { c: null, ed: false, datas: [], est: "", chave: "", lido: 0, mat: {}, falt: {}, modo: innerWidth < 800 ? "dia" : "grade", dia: "" };
     var PEND = "av_freq_pend_v1", enviando = false;
+    var IR = '<button type="button" class="fq-btn pri" data-ir="dias"><i class="fas fa-calendar-alt"></i> Salvar dias letivos</button>';
     function $(id) { return document.getElementById(id); }
     function ler(k) { try { return JSON.parse(localStorage.getItem(k) || "{}"); } catch (e) { return {}; } }
     function gravar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -92,8 +93,8 @@
         var box = $("ff-box");
         if (!box || !S.c) return;
         var al = S.c.alunos, passadas = S.datas.filter(function (d) { return d <= hoje(); });
-        if (S.est !== "ok" && S.est !== "offline") { box.innerHTML = '<p class="fq-nota">Primeiro deixe os dias letivos como "Salvo no sistema".</p>'; return; }
-        if (!al.length || !passadas.length) { box.innerHTML = '<p class="fq-nota">' + (al.length ? "Ainda não há dia letivo até hoje neste período." : "Nenhum aluno nesta turma/período.") + "</p>"; return; }
+        if (S.est !== "ok" && S.est !== "offline") { box.innerHTML = '<p class="fq-nota">Primeiro deixe os dias letivos como "Salvo no sistema".</p>' + IR; return; }
+        if (!al.length || !passadas.length) { box.innerHTML = '<p class="fq-nota">' + (al.length ? "Ainda não há dia letivo até hoje neste período." : "Nenhum aluno nesta turma/período.") + "</p>" + (S.datas.length ? "" : IR); return; }
         if (passadas.indexOf(S.dia) < 0) S.dia = passadas[passadas.length - 1];
         var h = '<div class="ff-topo"><button type="button" class="fq-btn' + (S.modo === "grade" ? " pri" : "") + '" data-modo="grade">Grade</button>' +
             '<button type="button" class="fq-btn' + (S.modo === "dia" ? " pri" : "") + '" data-modo="dia">Chamada do dia</button>';
@@ -121,6 +122,10 @@
         var rola = box.querySelector(".ff-rola"), x = rola ? rola.scrollLeft : 0;
         box.innerHTML = h;
         if (box.querySelector(".ff-rola")) box.querySelector(".ff-rola").scrollLeft = x;
+        /* toque no quadradinho marcado; continua de onde estava se a tela redesenhar */
+        var t = S.toque, passou = t ? Date.now() - t.quando : 999;
+        var alvo = passou < 300 && box.querySelector(t.sel);
+        if (alvo) { alvo.style.animationDelay = -passou + "ms"; alvo.classList.add("ff-toque"); }
     }
 
     /* chamada pela aba a cada atualização */
@@ -150,8 +155,10 @@
     sec.addEventListener("click", function (e) {
         var b = e.target.closest("button");
         if (!b) return;
+        if (b.dataset.ir) return document.querySelector('#fq-tabs [data-sub="dias"]').click();
         if (b.dataset.modo) { S.modo = b.dataset.modo; return desenhar(); }
         var nome = S.c.alunos[+b.dataset.i];
+        S.toque = { quando: Date.now(), sel: '[data-i="' + b.dataset.i + '"]' + (b.dataset.d ? '[data-d="' + b.dataset.d + '"]' : '[data-v="' + b.dataset.v + '"]') };
         if (b.dataset.d) { var v = valor(nome, b.dataset.d); marcar(nome, b.dataset.d, v === "" ? "F" : v === "F" ? "J" : ""); }
         else marcar(nome, S.dia, b.dataset.v);
     });
