@@ -18,20 +18,26 @@
     }
 
     /* imprime um bloco sozinho na página, com os gráficos virando imagem */
-    function imprimir(titulo, html) {
+    function imprimir(titulo, html, escola) {
         var area = $("freq-print-area");
         if (area) area.remove();
         area = document.createElement("div"); area.id = "freq-print-area";
         var u = window.freqUltimo;
-        area.innerHTML = '<div class="fr-imp"><h2>' + titulo + "</h2><p>" + esc(u.c.turma) + " · " + u.c.periodo.replace("BIM", "º bimestre") + " · " + u.c.ano + "</p>" + html + "</div>";
+        area.innerHTML = '<div class="fr-imp' + (escola !== undefined ? " fr-res" : "") + '">' + (escola ? '<p class="fr-escola">' + esc(escola) + "</p>" : "") + "<h2>" + titulo + "</h2><p>" + esc(u.c.turma) + " · " + u.c.periodo.replace("BIM", "º bimestre") + " · " + u.c.ano + "</p>" + html + "</div>";
         document.body.appendChild(area);
         document.body.classList.add("freq-imprimindo");
-        window.addEventListener("afterprint", function () { document.body.classList.remove("freq-imprimindo"); area.remove(); }, { once: true });
+        var tema = document.documentElement.getAttribute("data-theme");
+        document.documentElement.removeAttribute("data-theme");
+        window.addEventListener("afterprint", function () { document.body.classList.remove("freq-imprimindo"); area.remove(); if (tema) document.documentElement.setAttribute("data-theme", tema); }, { once: true });
         setTimeout(function () { window.print(); }, 300);
     }
     function copia(el) {
         var c = el.cloneNode(true), telas = el.querySelectorAll("canvas");
+        var raiz = document.documentElement, tema = raiz.getAttribute("data-theme");
+        var pintar = function () { telas.forEach(function (t) { var g = Chart.getChart(t); if (g) g.update("none"); }); };
+        if (tema) { raiz.removeAttribute("data-theme"); pintar(); }
         c.querySelectorAll("canvas").forEach(function (cv, i) { var img = new Image(); img.src = telas[i].toDataURL(); img.style.width = "100%"; cv.replaceWith(img); });
+        if (tema) { raiz.setAttribute("data-theme", tema); pintar(); }
         c.querySelectorAll("button, .fr-olho-col, details").forEach(function (x) { x.remove(); });
         return c.innerHTML;
     }
@@ -48,11 +54,12 @@
             var tf = u.faltas.filter(function (x) { return x.periodo === p && u.c.alunos.some(function (n) { return norm(n) === norm(x.matriculas.alunos.nome); }); }).length;
             return { d: ds.length, f: f, aluno: ds.length ? +(100 - f / ds.length * 100).toFixed(1) : null, turma: ds.length ? +(100 - tf / ds.length / u.c.alunos.length * 100).toFixed(1) : null };
         });
-        var T = 0, F = 0, J = 0, seg = 0, maior = 0, semana = [0, 0, 0, 0, 0], meses = {};
+        var T = 0, F = 0, J = 0, seg = 0, maior = 0, semana = [0, 0, 0, 0, 0], teve = [0, 0, 0, 0, 0], meses = {};
         u.dias.slice().sort(function (x, y) { return x.data < y.data ? -1 : 1; }).forEach(function (x) {
             var v = minhas[x.data], passou = x.data <= hoje, data = new Date(x.data + "T12:00");
             (meses[x.data.slice(0, 7)] = meses[x.data.slice(0, 7)] || []).push('<span class="fr-dia ' + (passou ? v || "P" : "") + '" title="' + (v === "F" ? "Falta" : v === "J" ? "Justificada" : passou ? "Presente" : "Ainda não chegou") + '">' + x.data.slice(8) + "</span>");
             if (!passou) return;
+            if (x.periodo && data.getDay() % 6) teve[data.getDay() - 1]++;
             T++;
             if (v) { F++; if (v === "J") J++; maior = Math.max(maior, ++seg); if (data.getDay() % 6) semana[data.getDay() - 1]++; } else seg = 0;
         });
@@ -70,7 +77,7 @@
         graf = [
             barras("fr-a1", "line", ["1º", "2º", "3º", "4º"], [{ label: "Aluno", data: dados.map(function (x) { return x.aluno; }), borderColor: "#3b82f6", backgroundColor: "#3b82f6", pointRadius: 6, tension: .3 },
                 { label: "Média da turma", data: dados.map(function (x) { return x.turma; }), borderColor: "#94a3b8", backgroundColor: "#94a3b8", borderDash: [6, 4], tension: .3 }], { min: 0, max: 100 }),
-            barras("fr-a2", "bar", ["Seg", "Ter", "Qua", "Qui", "Sex"], [{ data: semana, backgroundColor: "#f87171", borderRadius: 6 }], { beginAtZero: true, ticks: { precision: 0 } })
+            barras("fr-a2", "bar", ["Seg", "Ter", "Qua", "Qui", "Sex"].map(function (n, i) { return teve[i] ? n : [n, "sem aula"]; }), [{ data: semana.map(function (v, i) { return teve[i] ? v : null; }), backgroundColor: "#f87171", borderRadius: 6 }], { beginAtZero: true, ticks: { precision: 0 } })
         ];
         m.addEventListener("click", function (e) {
             var acao = e.target.getAttribute("data-acao");
@@ -123,8 +130,13 @@
                 var graf2 = function (id) { return '<div class="report-chart-card">' + copia($(id).closest(".report-chart-card")) + "</div>"; };
                 var escola = "";
                 try { escola = sysGetConfig().escola || ""; } catch (err) {}
-                imprimir("Resultados de frequência", (escola ? "<p><b>" + esc(escola) + "</b></p>" : "") + '<div class="report-grid-new">' + bloco(".report-grid-new") + "</div>" +
-                    bloco(".table-container") + '<div class="fr-dois">' + graf2("fr-g2") + graf2("fr-g3") + "</div>");
+                var linha = Array.prototype.map.call(box.querySelectorAll(".card-info-new"), function (k, n) {
+                    var t = function (q) { return esc(k.querySelector(q).textContent); };
+                    return "<div><span>" + t(".label-top") + "</span><b>" + t(".main-val") + "</b>" + (n === 1 ? "<small>" + t(".sub-val").split(" · ")[0] + "</small>" : "") + "</div>";
+                }).join("");
+                imprimir("Resultados de frequência", '<div class="fr-linha">' + linha + "</div>" + bloco(".table-container") +
+                    '<div class="fr-dois">' + graf2("fr-g2") + graf2("fr-g3") + "</div>" +
+                    "<style>@page{size:A4 portrait;margin:10mm}</style>", escola);
             }
             if (rel === "atencao") {
                 var tab = box.querySelector(".table-container").cloneNode(true);
@@ -133,4 +145,32 @@
             }
         };
     };
+})();
+
+/* cores dos gráficos da Frequência conforme o tema */
+(function () {
+    if (typeof Chart === "undefined") return;
+    var raiz = document.documentElement;
+    Chart.register({ id: "freqTema", beforeDatasetsDraw: function (g) {
+        if (!/^fr-/.test(g.canvas.id)) return;
+        var x = g.scales.x, a = g.chartArea, cx = g.ctx;
+        (g.data.labels || []).forEach(function (rotulo, i) {
+            if (!Array.isArray(rotulo) || rotulo[1] !== "sem aula") return;
+            var l = x.width / g.data.labels.length * 0.8, m = x.getPixelForValue(i) - l / 2, h = a.bottom - a.top;
+            cx.save(); cx.beginPath(); cx.rect(m, a.top, l, h); cx.fillStyle = "rgba(148,163,184,.15)"; cx.fill(); cx.clip();
+            cx.strokeStyle = "rgba(148,163,184,.55)"; cx.beginPath();
+            for (var k = -h; k < l; k += 10) { cx.moveTo(m + k, a.bottom); cx.lineTo(m + k + h, a.top); }
+            cx.stroke(); cx.restore();
+        });
+    }, beforeUpdate: function (g) {
+        if (!/^fr-/.test(g.canvas.id)) return;
+        var escuro = raiz.getAttribute("data-theme") === "dark", texto = escuro ? "#e2e8f0" : "#475569";
+        var o = g.options, pilha = g.config.options.scales.x.stacked;
+        ["x", "y"].forEach(function (e) { o.scales[e].ticks.color = texto; o.scales[e].grid.color = escuro ? "rgba(255,255,255,.08)" : "#f1f5f9"; });
+        o.plugins.legend.labels.color = texto;
+        if (o.plugins.datalabels && !pilha) o.plugins.datalabels.color = escuro ? "#f1f5f9" : "#1e293b";
+    } });
+    new MutationObserver(function () {
+        Object.keys(Chart.instances).forEach(function (k) { var g = Chart.instances[k]; if (/^fr-/.test(g.canvas.id)) g.update("none"); });
+    }).observe(raiz, { attributes: true, attributeFilter: ["data-theme"] });
 })();

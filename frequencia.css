@@ -739,3 +739,31 @@
 @media print{body.freq-imprimindo #freq-print-area .fr-imp .report-grid-new{display:flex!important;flex-direction:row!important}body.freq-imprimindo #freq-print-area .fr-imp .card-info-new{flex:1}}
 @media print{body.freq-imprimindo #freq-print-area .fr-dois{display:flex;gap:10px;margin-top:10px;break-inside:avoid;page-break-inside:avoid}body.freq-imprimindo #freq-print-area .fr-dois>div{flex:1;min-width:0}body.freq-imprimindo #freq-print-area .fr-dois img{max-height:55mm;object-fit:contain}}
 @media print{body.freq-imprimindo #freq-print-area .fr-dois .report-chart-card{height:auto!important;max-height:none!important;padding-bottom:8px}}
+
+/* ── Modo escuro: resultados, painel do aluno e grade ── */
+[data-theme="dark"] .fr-painel{background:var(--bg-surface)!important;color:var(--texto-primario)!important}
+[data-theme="dark"] .fr-painel h3,[data-theme="dark"] .fr-painel h4,[data-theme="dark"] #fr-box h4{color:var(--texto-primario)!important}
+[data-theme="dark"] .fr-num span,[data-theme="dark"] .fr-num small{color:var(--texto-secundario)}
+[data-theme="dark"] .fr-painel .fq-btn{background:var(--bg-card);color:var(--texto-primario);border:1px solid #475569}
+[data-theme="dark"] .fr-olho{color:#93c5fd;border-color:#475569}
+[data-theme="dark"] .fr-dia:not(.P):not(.F):not(.J),[data-theme="dark"] .ff-cel:not(.F):not(.J){border-color:#475569}
+[data-theme="dark"] #aba-frequencia .ff-tab .c1,[data-theme="dark"] #aba-frequencia .ff-tab .c2,[data-theme="dark"] #aba-frequencia .ff-tab .c3{background:var(--bg-card)!important;color:var(--texto-primario)!important}
+[data-theme="dark"] #aba-frequencia .ff-tab th.c1,[data-theme="dark"] #aba-frequencia .ff-tab th.c2,[data-theme="dark"] #aba-frequencia .ff-tab th.c3{background:#1e3a8a!important;color:#fff!important}
+[data-theme="dark"] #fr-box table th:first-child{background:rgb(15,26,46)!important}
+[data-theme="dark"] #fr-box .sub-val{color:#94a3b8!important}
+
+/* ── Folha de resultados: retrato, números em uma linha ── */
+@media print{
+body.freq-imprimindo #freq-print-area .fr-res .fr-escola{margin:0;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#475569}
+body.freq-imprimindo #freq-print-area .fr-res h2{font-size:17px;margin:1px 0}
+body.freq-imprimindo #freq-print-area .fr-res h2+p{margin:0 0 6px;font-size:11px}
+body.freq-imprimindo #freq-print-area .fr-res .fr-linha{display:flex;border-top:2px solid #1e40af;border-bottom:1px solid #cbd5e1;margin-bottom:8px}
+body.freq-imprimindo #freq-print-area .fr-res .fr-linha>div{flex:1;display:flex;align-items:baseline;justify-content:center;gap:5px;padding:6px 4px;white-space:nowrap;border-left:1px solid #cbd5e1}
+body.freq-imprimindo #freq-print-area .fr-res .fr-linha>div:first-child{border-left:0}
+body.freq-imprimindo #freq-print-area .fr-res .fr-linha span{font-size:8px;color:#475569}
+body.freq-imprimindo #freq-print-area .fr-res .fr-linha b{font-size:15px;color:#0f172a}
+body.freq-imprimindo #freq-print-area .fr-res .fr-linha small{font-size:8px;color:#475569}
+body.freq-imprimindo #freq-print-area .fr-res table th,body.freq-imprimindo #freq-print-area .fr-res table td{padding:2px 6px!important;font-size:9.5px!important;line-height:1.3!important}
+body.freq-imprimindo #freq-print-area .fr-res .fr-selo{padding:1px 6px;min-width:80px;font-size:8.5px}
+body.freq-imprimindo #freq-print-area .fr-res .fr-dois img{max-height:45mm}
+}

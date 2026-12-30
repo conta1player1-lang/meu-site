@@ -39,15 +39,28 @@
         var datas = dias.filter(function (x) { return x.periodo === c.periodo && x.data <= hoje; }).map(function (x) { return x.data; });
         var T = datas.length, anoD = Math.max(dias.length, L.dias_ano);
         if (!T || !c.alunos.length) { $("fr-box").innerHTML = '<p class="fq-nota">Ainda não há dias letivos ou alunos para calcular neste período.</p>'; return; }
+        /* dias de aula da semana: os que têm ao menos 1/4 das aulas do dia mais frequente */
+        var aulas = [0, 0, 0, 0, 0, 0, 0];
+        datas.forEach(function (k) { aulas[new Date(k + "T12:00").getDay()]++; });
+        var maisAulas = Math.max.apply(null, aulas);
+        var fixosSemana = [0, 1, 2, 3, 4, 5, 6].filter(function (w) { return aulas[w] && aulas[w] >= maisAulas / 4; });
+        /* destaca o dia com 1,5 vez a divisão igual, 3 faltas e 2 a mais que os não destacados */
+        function diasRepetidos(f) {
+            var n = fixosSemana.length;
+            if (n < 2) return [];
+            var taxa = function (w) { return (f[w] || 0) / aulas[w]; };
+            var total = fixosSemana.reduce(function (s, w) { return s + taxa(w); }, 0);
+            var altos = fixosSemana.filter(function (w) { return f[w] >= 3 && taxa(w) / total >= 1.5 / n - 1e-9; });
+            var resto = Math.max.apply(null, [0].concat(fixosSemana.filter(function (w) { return altos.indexOf(w) < 0; }).map(function (w) { return f[w] || 0; })));
+            return altos.filter(function (w) { return f[w] - resto >= 2; });
+        }
         var al = c.alunos.map(function (nome) {
             var semanaAl = {}, minhas = faltas.filter(function (f) { return norm(f.matriculas.alunos.nome) === norm(nome); });
             var mapa = {}, seg = 0, max = 0;
             minhas.forEach(function (f) { if (f.periodo === c.periodo) mapa[f.data] = f.justificada ? "J" : "F"; });
             var F = 0, J = 0;
             datas.forEach(function (k) { if (mapa[k]) { var w = new Date(k + "T12:00").getDay(); semanaAl[w] = (semanaAl[w] || 0) + 1; F++; if (mapa[k] === "J") J++; max = Math.max(max, ++seg); } else seg = 0; });
-            /* dia que se repete: 3 faltas ou mais e pelo menos metade das faltas dele */
-            var fixos = Object.keys(semanaAl).filter(function (w) { return semanaAl[w] >= 3 && semanaAl[w] * 2 >= F; })
-                .map(function (w) { return ["nos domingos", "nas segundas", "nas terças", "nas quartas", "nas quintas", "nas sextas", "nos sábados"][w]; });
+            var fixos = diasRepetidos(semanaAl).map(function (w) { return ["nos domingos", "nas segundas", "nas terças", "nas quartas", "nas quintas", "nas sextas", "nos sábados"][w]; });
             return { fixos: fixos.join(" e "), n: nome, F: F, J: J, max: max, p: F / T * 100, ano: minhas.length, anoP: minhas.length / anoD * 100 };
         });
         var soma = function (k) { return al.reduce(function (s, a) { return s + a[k]; }, 0); };
@@ -61,8 +74,9 @@
             return { ds: ds, f: f, j: j, pres: ds ? +(100 - f / ds / c.alunos.length * 100).toFixed(1) : null };
         });
         var ant = per[P.indexOf(c.periodo) - 1], dif = ant && ant.ds ? media - ant.pres : null;
-        var semana = [1, 2, 3, 4, 5].map(function (w) {
-            return faltas.filter(function (x) { return x.periodo === c.periodo && new Date(x.data + "T12:00").getDay() === w; }).length;
+        var colunas = [1, 2, 3, 4, 5].concat([6, 0].filter(function (w) { return fixosSemana.indexOf(w) >= 0; }));
+        var semana = colunas.map(function (w) {
+            return !aulas[w] ? null : faltas.filter(function (x) { return x.periodo === c.periodo && new Date(x.data + "T12:00").getDay() === w; }).length;
         });
         function card(icone, fundo, cor, titulo, valor, sub) {
             return '<div class="card-info-new"><div class="icon-bg" style="background:' + fundo + ";color:" + cor + ';"><i class="fas ' + icone + '"></i></div><div class="content-text">' +
@@ -92,7 +106,7 @@
                     td('<span class="fr-selo ' + sit[0] + '">' + sit[1] + "</span>") + td(obs.join(" "), 1) + '<td class="fr-olho-col" style="text-align:center;"><button type="button" class="fr-olho" title="Ver painel do aluno" data-olho="' + i + '"><i class="fas fa-eye"></i> Ver</button></td></tr>';
             }).join("") + "</tbody></table></div>";
         var n = al.length, pct = function (q) { return Math.round(q / n * 100); };
-        var dados = { per: per, semana: semana, sit: [pct(n - atencao.length - acima.length), pct(atencao.length), pct(acima.length)] };
+        var dados = { per: per, semana: semana, colunas: colunas, sit: [pct(n - atencao.length - acima.length), pct(atencao.length), pct(acima.length)] };
         if (localStorage.getItem("av_freq_pend_v1") && localStorage.getItem("av_freq_pend_v1") !== "{}")
             h = '<p class="fr-aviso">Há faltas ainda não enviadas. Elas não entram nesta conta.</p>' + h;
         if (typeof isAdmin === "function" && isAdmin()) {
@@ -127,7 +141,7 @@
             criar("fr-g2", "bar", ["Regular", "Atenção", "Acima do limite"], [{ data: d.sit, backgroundColor: ["#16a34a", "#facc15", "#dc2626"], borderRadius: 6 }], { min: 0, max: 100 }, false, "%"),
             criar("fr-g3", "bar", bim, [{ label: "Sem justificativa", data: d.per.map(function (p) { return p.f - p.j; }), backgroundColor: "#f87171" },
                 { label: "Justificadas", data: d.per.map(function (p) { return p.j; }), backgroundColor: "#facc15" }], inteiro, true, ""),
-            criar("fr-g4", "bar", ["Segunda", "Terça", "Quarta", "Quinta", "Sexta"], [{ data: d.semana, backgroundColor: "#3b82f6", borderRadius: 6 }], inteiro, false, "")
+            criar("fr-g4", "bar", d.colunas.map(function (w, i) { var n = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"][w]; return d.semana[i] === null ? [n, "sem aula"] : n; }), [{ data: d.semana, backgroundColor: "#3b82f6", borderRadius: 6 }], inteiro, false, "")
         ];
     }
 
